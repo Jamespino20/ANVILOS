@@ -9,7 +9,8 @@ Seeds suppliers, products, buyers, and original SaleWalkIn/Return/Damage/Adjustm
 so the RMA/warranty intake agent has receipts to reference.
 
 All data is consistent: products reference suppliers, transactions reference buyers and products,
-and transaction totals match item quantities × unit prices.
+and transaction totals match item quantities × unit prices. All dates are TODAY so dashboard
+KPIs and charts show live data.
 
 Idempotent: safe to run multiple times.
 
@@ -32,23 +33,26 @@ const SUPPLIERS = [
   { supplierName: "Hardware Manila", contactName: "Go Construction", contactNumber: "0921-567-8901", email: "orders@hardwaremanila.ph", address: "Sta. Cruz, Manila", tin: "567-890-123-000" },
 ];
 
+const CATEGORIES = ["Tools", "Plumbing", "Electrical", "Paint", "Hardware", "Fasteners", "Lumber"];
+const BRANDS = ["Stanley", "Philips", "Craftsman", "3M", "GE", "Phelps Dodge", "Purdy", "Boysen", "Kwikset", "Local", "American Standard", "ACE", "DeWalt", "Black+Decker", "Makita"];
+
 const PRODUCTS = [
-  { productName: "Claw Hammer 16oz", category: "Tools", supplierName: "Ace Hardware Supply", brandName: "Stanley", unitPrice: 180.00, sellingPrice: 349.00, quantity: 45, minThreshold: 10 },
-  { productName: "Philips Screwdriver Set 6pc", category: "Tools", supplierName: "Ace Hardware Supply", brandName: "Stanley", unitPrice: 120.00, sellingPrice: 249.00, quantity: 30, minThreshold: 5 },
-  { productName: "Adjustable Wrench 10in", category: "Tools", supplierName: "Ace Hardware Supply", brandName: "Craftsman", unitPrice: 280.00, sellingPrice: 520.00, quantity: 25, minThreshold: 5 },
-  { productName: "PVC Pipe 1/2in x 10ft", category: "Plumbing", supplierName: "Builders Depot", brandName: "Local", unitPrice: 95.00, sellingPrice: 180.00, quantity: 100, minThreshold: 20 },
-  { productName: "Water Faucet Chrome", category: "Plumbing", supplierName: "Builders Depot", brandName: "American Standard", unitPrice: 650.00, sellingPrice: 1200.00, quantity: 18, minThreshold: 5 },
-  { productName: "Angle Valve 1/2 x 1/2", category: "Plumbing", supplierName: "Builders Depot", brandName: "Local", unitPrice: 140.00, sellingPrice: 295.00, quantity: 50, minThreshold: 10 },
-  { productName: "Electrical Tape Roll", category: "Electrical", supplierName: "Ace Hardware Supply", brandName: "3M", unitPrice: 40.00, sellingPrice: 85.00, quantity: 120, minThreshold: 30 },
-  { productName: "Circuit Breaker 20A", category: "Electrical", supplierName: "Metro Electrical", brandName: "GE", unitPrice: 320.00, sellingPrice: 650.00, quantity: 40, minThreshold: 10 },
-  { productName: "TW Wire 2.0mm² per meter", category: "Electrical", supplierName: "Metro Electrical", brandName: "Phelps Dodge", unitPrice: 25.00, sellingPrice: 45.00, quantity: 500, minThreshold: 100 },
-  { productName: "Paint Brush 2in", category: "Paint", supplierName: "Builders Depot", brandName: "Purdy", unitPrice: 75.00, sellingPrice: 150.00, quantity: 60, minThreshold: 15 },
-  { productName: "Boysen Permacoat Flat White Gal", category: "Paint", supplierName: "Philippine Paint Co.", brandName: "Boysen", unitPrice: 650.00, sellingPrice: 890.00, quantity: 30, minThreshold: 8 },
-  { productName: "Door Knob Brass", category: "Hardware", supplierName: "Ace Hardware Supply", brandName: "Kwikset", unitPrice: 420.00, sellingPrice: 850.00, quantity: 25, minThreshold: 5 },
-  { productName: "Nylon Rope 10mm per meter", category: "Hardware", supplierName: "Ace Hardware Supply", brandName: "Local", unitPrice: 35.00, sellingPrice: 65.00, quantity: 200, minThreshold: 50 },
-  { productName: "Common Nail 3 inches per kilo", category: "Fasteners", supplierName: "Hardware Manila", brandName: "Local", unitPrice: 60.00, sellingPrice: 110.00, quantity: 80, minThreshold: 20 },
-  { productName: "Common Nail 2 inches per kilo", category: "Fasteners", supplierName: "Hardware Manila", brandName: "Local", unitPrice: 55.00, sellingPrice: 100.00, quantity: 90, minThreshold: 20 },
-  { productName: "Cord Wood 2x2x8", category: "Lumber", supplierName: "Hardware Manila", brandName: "Local", unitPrice: 180.00, sellingPrice: 320.00, quantity: 40, minThreshold: 10 },
+  { productName: "Claw Hammer 16oz", category: "Tools", supplierName: "Ace Hardware Supply", unitPrice: 180.00, sellingPrice: 349.00, quantity: 45, minThreshold: 10 },
+  { productName: "Philips Screwdriver Set 6pc", category: "Tools", supplierName: "Ace Hardware Supply", unitPrice: 120.00, sellingPrice: 249.00, quantity: 30, minThreshold: 5 },
+  { productName: "Adjustable Wrench 10in", category: "Tools", supplierName: "Ace Hardware Supply", unitPrice: 280.00, sellingPrice: 520.00, quantity: 25, minThreshold: 5 },
+  { productName: "PVC Pipe 1/2in x 10ft", category: "Plumbing", supplierName: "Builders Depot", unitPrice: 95.00, sellingPrice: 180.00, quantity: 100, minThreshold: 20 },
+  { productName: "Water Faucet Chrome", category: "Plumbing", supplierName: "Builders Depot", unitPrice: 650.00, sellingPrice: 1200.00, quantity: 18, minThreshold: 5 },
+  { productName: "Angle Valve 1/2 x 1/2", category: "Plumbing", supplierName: "Builders Depot", unitPrice: 140.00, sellingPrice: 295.00, quantity: 50, minThreshold: 10 },
+  { productName: "Electrical Tape Roll", category: "Electrical", supplierName: "Ace Hardware Supply", unitPrice: 40.00, sellingPrice: 85.00, quantity: 120, minThreshold: 30 },
+  { productName: "Circuit Breaker 20A", category: "Electrical", supplierName: "Metro Electrical", unitPrice: 320.00, sellingPrice: 650.00, quantity: 40, minThreshold: 10 },
+  { productName: "TW Wire 2.0mm² per meter", category: "Electrical", supplierName: "Metro Electrical", unitPrice: 25.00, sellingPrice: 45.00, quantity: 500, minThreshold: 100 },
+  { productName: "Paint Brush 2in", category: "Paint", supplierName: "Builders Depot", unitPrice: 75.00, sellingPrice: 150.00, quantity: 60, minThreshold: 15 },
+  { productName: "Boysen Permacoat Flat White Gal", category: "Paint", supplierName: "Philippine Paint Co.", unitPrice: 650.00, sellingPrice: 890.00, quantity: 30, minThreshold: 8 },
+  { productName: "Door Knob Brass", category: "Hardware", supplierName: "Ace Hardware Supply", unitPrice: 420.00, sellingPrice: 850.00, quantity: 25, minThreshold: 5 },
+  { productName: "Nylon Rope 10mm per meter", category: "Hardware", supplierName: "Ace Hardware Supply", unitPrice: 35.00, sellingPrice: 65.00, quantity: 200, minThreshold: 50 },
+  { productName: "Common Nail 3 inches per kilo", category: "Fasteners", supplierName: "Hardware Manila", unitPrice: 60.00, sellingPrice: 110.00, quantity: 80, minThreshold: 20 },
+  { productName: "Common Nail 2 inches per kilo", category: "Fasteners", supplierName: "Hardware Manila", unitPrice: 55.00, sellingPrice: 100.00, quantity: 90, minThreshold: 20 },
+  { productName: "Cord Wood 2x2x8", category: "Lumber", supplierName: "Hardware Manila", unitPrice: 180.00, sellingPrice: 320.00, quantity: 40, minThreshold: 10 },
 ];
 
 const BUYERS = [
@@ -66,10 +70,13 @@ const ORIGINAL_SALES = [
   { receiptNumber: 1005, buyerName: "Juan Dela Cruz", grandTotal: 1560.00, items: [{ productName: "Adjustable Wrench 10in", quantity: 1, unitPrice: 520.00 }, { productName: "TW Wire 2.0mm² per meter", quantity: 20, unitPrice: 45.00 }, { productName: "Electrical Tape Roll", quantity: 2, unitPrice: 85.00 }] },
 ];
 
-const RMA_TRANSACTIONS = [
-  { receiptNumber: 2001, buyerName: "Juan Dela Cruz", transactionType: "Return", grandTotal: 349.00, returnForReceiptNumber: 1001, isCredit: true, items: [{ productName: "Claw Hammer 16oz", quantity: 1, unitPrice: 349.00 }] },
-  { receiptNumber: 2002, buyerName: "Maria Santos", transactionType: "Damage", grandTotal: 180.00, returnForReceiptNumber: 1002, isCredit: false, items: [{ productName: "PVC Pipe 1/2in x 10ft", quantity: 1, unitPrice: 180.00 }] },
-  { receiptNumber: 2003, buyerName: "Roberto Reyes", transactionType: "Adjustment", grandTotal: 850.00, returnForReceiptNumber: 1003, isCredit: false, items: [{ productName: "Door Knob Brass", quantity: 1, unitPrice: 850.00 }] },
+// Today's date for all transactions (so dashboard/finance charts show data)
+const TODAY = new Date();
+TODAY.setHours(0, 0, 0, 0);
+
+const RMA_TRANSACTIONS = [  { receiptNumber: 2001, buyerName: "Juan Dela Cruz", transactionType: "Return" as any, grandTotal: 349.00, returnForReceiptNumber: 1001, isCredit: true, items: [{ productName: "Claw Hammer 16oz", quantity: 1, unitPrice: 349.00 }] },
+  { receiptNumber: 2002, buyerName: "Maria Santos", transactionType: "Damage" as any, grandTotal: 180.00, returnForReceiptNumber: 1002, isCredit: false, items: [{ productName: "PVC Pipe 1/2in x 10ft", quantity: 1, unitPrice: 180.00 }] },
+  { receiptNumber: 2003, buyerName: "Roberto Reyes", transactionType: "Adjustment" as any, grandTotal: 850.00, returnForReceiptNumber: 1003, isCredit: false, items: [{ productName: "Door Knob Brass", quantity: 1, unitPrice: 850.00 }] },
 ];
 
 async function main() {
@@ -101,10 +108,30 @@ async function main() {
   }
   console.log(`  ✓ Suppliers: ${SUPPLIERS.length}`);
 
+  const categoryMap = new Map<string, number>();
+  for (const catName of CATEGORIES) {
+    let created = await prisma.category.findFirst({ where: { name: catName } });
+    if (!created) {
+      created = await prisma.category.create({ data: { name: catName, isAvailable: true, createdAt: new Date() } });
+    }
+    categoryMap.set(created.name, created.id);
+  }
+  console.log(`  ✓ Categories: ${CATEGORIES.length}`);
+
+  const brandMap = new Map<string, number>();
+  for (const brandName of BRANDS) {
+    let created = await prisma.brand.findFirst({ where: { name: brandName } });
+    if (!created) {
+      created = await prisma.brand.create({ data: { name: brandName, isAvailable: true, createdAt: new Date() } });
+    }
+    brandMap.set(created.name, created.id);
+  }
+  console.log(`  ✓ Brands: ${BRANDS.length}`);
+
   for (const p of PRODUCTS) {
     let created = await prisma.product.findFirst({ where: { productName: p.productName } });
     if (!created) {
-      created = await prisma.product.create({ data: { productName: p.productName, category: p.category, supplierId: supplierMap.get(p.supplierName) || null, supplierName: p.supplierName, brandId: null, unitPrice: p.unitPrice, sellingPrice: p.sellingPrice, quantity: p.quantity, minThreshold: p.minThreshold, isAvailable: true } });
+      created = await prisma.product.create({ data: { productName: p.productName, category: p.category, categoryId: categoryMap.get(p.category) || null, supplierId: supplierMap.get(p.supplierName) || null, supplierName: p.supplierName, unitPrice: p.unitPrice, sellingPrice: p.sellingPrice, quantity: p.quantity, minThreshold: p.minThreshold, isAvailable: true } });
     }
   }
   console.log(`  ✓ Products: ${PRODUCTS.length}`);
@@ -122,7 +149,7 @@ async function main() {
   for (const sale of ORIGINAL_SALES) {
     let existing = await prisma.transaction.findFirst({ where: { receiptNumber: sale.receiptNumber } });
     if (!existing) {
-      const tx = await prisma.transaction.create({ data: { receiptNumber: sale.receiptNumber, buyerName: sale.buyerName, sellerId: user, sellerName: "Demo User", transactionType: "SaleWalkIn", deliveryMethod: "WalkIn", transactionStatus: "Completed", transactionDate: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), grandTotal: sale.grandTotal, paymentMethod: "Cash", isCredit: false, buyerId: buyerMap.get(sale.buyerName) || null }, include: { items: true } });
+      const tx = await prisma.transaction.create({ data: { receiptNumber: sale.receiptNumber, buyerName: sale.buyerName, sellerId: user, sellerName: "Demo User", transactionType: "SaleWalkIn", deliveryMethod: "WalkIn", transactionStatus: "Completed", transactionDate: TODAY, grandTotal: sale.grandTotal, paymentMethod: "Cash", isCredit: false, buyerId: buyerMap.get(sale.buyerName) || null }, include: { items: true } });
       for (const item of sale.items) {
         await prisma.transactionItem.create({ data: { transactionId: tx.id, productName: item.productName, quantity: item.quantity, unitPrice: item.unitPrice, totalPrice: item.quantity * item.unitPrice } });
       }
@@ -133,7 +160,7 @@ async function main() {
   for (const rma of RMA_TRANSACTIONS) {
     let existing = await prisma.transaction.findFirst({ where: { receiptNumber: rma.receiptNumber } });
     if (!existing) {
-      const tx = await prisma.transaction.create({ data: { receiptNumber: rma.receiptNumber, buyerName: rma.buyerName, sellerId: user, sellerName: "Demo User", transactionType: rma.transactionType as any, deliveryMethod: "WalkIn", transactionStatus: "Completed", transactionDate: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), grandTotal: rma.grandTotal, paymentMethod: "Cash", isCredit: rma.isCredit, returnForReceiptNumber: rma.returnForReceiptNumber, buyerId: buyerMap.get(rma.buyerName) || null }, include: { items: true } });
+      const tx = await prisma.transaction.create({ data: { receiptNumber: rma.receiptNumber, buyerName: rma.buyerName, sellerId: user, sellerName: "Demo User", transactionType: rma.transactionType, deliveryMethod: "WalkIn", transactionStatus: "Completed", transactionDate: TODAY, grandTotal: rma.grandTotal, paymentMethod: "Cash", isCredit: rma.isCredit, returnForReceiptNumber: rma.returnForReceiptNumber, buyerId: buyerMap.get(rma.buyerName) || null }, include: { items: true } });
       for (const item of rma.items) {
         await prisma.transactionItem.create({ data: { transactionId: tx.id, productName: item.productName, quantity: item.quantity, unitPrice: item.unitPrice, totalPrice: item.quantity * item.unitPrice } });
       }
