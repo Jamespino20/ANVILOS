@@ -176,9 +176,10 @@ const ORIGINAL_SALES = [
 async function main() {
   console.log("🌱 Seeding HELM mock data (Neon PostgreSQL)...");
 
-  // Create user (STAFF role for agent)
-  const user = await prisma.user.create({
-    data: {
+  // Create users (STAFF role for agent + demo user for hackathon demo)
+  const demoHash = "$2b$10$pboOFc87maQDs9WjerwPj.ox3uPNwpQAYUyBIYuYBFUHPc13fTvu2";
+  const users = [
+    {
       sellerName: "Maria Santos",
       username: "msantos",
       passwordHash: "demo-hash",
@@ -186,8 +187,32 @@ async function main() {
       isActive: true,
       registryDate: new Date(),
     },
-  });
-  console.log(`  ✓ User: ${user.sellerName} (${user.role})`);
+    {
+      sellerName: "Demo User",
+      username: "demo",
+      passwordHash: demoHash,
+      role: "STAFF",
+      isActive: true,
+      registryDate: new Date(),
+    },
+  ];
+  const userMap = new Map<string, number>();
+  for (const u of users) {
+    const created = await prisma.user.create({
+      data: {
+        sellerName: u.sellerName,
+        username: u.username,
+        passwordHash: u.passwordHash,
+        role: u.role as any,
+        isActive: u.isActive,
+        registryDate: u.registryDate,
+      },
+    });
+    userMap.set(created.username, created.id);
+  }
+  console.log(`  ✓ Users: ${users.length}`);
+  const user = userMap.get("demo")!;
+  console.log(`  ✓ Demo user: demo / demo123 (STAFF)`);
 
   // Create suppliers
   const supplierMap = new Map<string, number>();
@@ -227,7 +252,7 @@ async function main() {
         creditBalance: b.creditBalance,
         totalOrders: b.totalOrders,
         totalSpent: b.totalSpent,
-        sellerId: user.id,
+        sellerId: user,
       },
     });
     buyerMap.set(created.name, created.id);
@@ -240,8 +265,8 @@ async function main() {
       data: {
         receiptNumber: sale.receiptNumber,
         buyerName: sale.buyerName,
-        sellerId: user.id,
-        sellerName: user.sellerName,
+        sellerId: user,
+        sellerName: "Demo User",
         transactionType: "SaleWalkIn",
         deliveryMethod: "WalkIn",
         transactionStatus: "Completed",
