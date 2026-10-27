@@ -1,0 +1,183 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e2]:
+    - navigation [ref=e4]:
+      - generic [ref=e5]:
+        - img "CWL Hardware" [ref=e7]
+        - button "Collapse sidebar" [ref=e8] [cursor=pointer]
+      - generic [ref=e12]:
+        - generic [ref=e13]:
+          - button "Overview" [ref=e14] [cursor=pointer]
+          - generic [ref=e17]:
+            - link "Dashboard" [ref=e18] [cursor=pointer]:
+              - /url: /dashboard
+            - link "Finance" [ref=e25] [cursor=pointer]:
+              - /url: /finance
+        - generic [ref=e30]:
+          - button "Commerce" [ref=e31] [cursor=pointer]
+          - generic [ref=e34]:
+            - link "POS Terminal" [ref=e35] [cursor=pointer]:
+              - /url: /pos
+            - link "Purchase Orders" [ref=e41] [cursor=pointer]:
+              - /url: /orders
+            - link "Transactions" [ref=e46] [cursor=pointer]:
+              - /url: /transactions
+            - link "Buyers" [ref=e51] [cursor=pointer]:
+              - /url: /buyers
+        - generic [ref=e58]:
+          - button "Stock" [ref=e59] [cursor=pointer]
+          - generic [ref=e62]:
+            - link "Inventory" [ref=e63] [cursor=pointer]:
+              - /url: /inventory
+            - link "Categories" [ref=e69] [cursor=pointer]:
+              - /url: /categories
+            - link "Brands" [ref=e76] [cursor=pointer]:
+              - /url: /brands
+            - link "Suppliers" [ref=e81] [cursor=pointer]:
+              - /url: /suppliers
+            - link "Restocks" [ref=e88] [cursor=pointer]:
+              - /url: /restocks
+        - generic [ref=e93]:
+          - button "Monitoring" [ref=e94] [cursor=pointer]
+          - generic [ref=e97]:
+            - link "Audit Logs" [ref=e98] [cursor=pointer]:
+              - /url: /audit-log
+            - link "Downloadables" [ref=e102] [cursor=pointer]:
+              - /url: /downloadables
+        - generic [ref=e107]:
+          - button "Administration" [ref=e108] [cursor=pointer]
+          - link "Users" [ref=e112] [cursor=pointer]:
+            - /url: /users
+      - button "Sign Out" [ref=e121] [cursor=pointer]
+    - generic [ref=e125]:
+      - banner [ref=e126]:
+        - button "Toggle Sidebar" [ref=e128] [cursor=pointer]
+        - generic [ref=e131]:
+          - button [ref=e132] [cursor=pointer]
+          - button [ref=e136] [cursor=pointer]
+          - generic [ref=e140]:
+            - generic [ref=e141]: D
+            - generic [ref=e142]:
+              - paragraph [ref=e143]: Demo User
+              - paragraph
+      - main [ref=e144]:
+        - generic [ref=e145]:
+          - generic [ref=e148]:
+            - heading "POS Terminal" [level=1] [ref=e149]
+            - paragraph [ref=e150]: Process sales, returns, adjustments, and damages.
+          - generic [ref=e151]:
+            - generic [ref=e152]:
+              - generic [ref=e153]:
+                - textbox "Search by product name, SKU..." [ref=e158]
+                - generic [ref=e159]:
+                  - combobox [ref=e160]:
+                    - option "All Categories" [selected]
+                  - combobox [ref=e161]:
+                    - option "All Brands" [selected]
+                  - combobox [ref=e162]:
+                    - option "All Suppliers" [selected]
+                    - option "Ace Hardware Supply"
+                    - option "Builders Depot"
+                    - option "Metro Electrical"
+                  - generic [ref=e163]:
+                    - button "List" [ref=e164] [cursor=pointer]
+                    - button "Grid" [ref=e167] [cursor=pointer]
+                  - button "Refresh products" [ref=e170] [cursor=pointer]
+              - table [ref=e177]:
+                - rowgroup [ref=e178]:
+                  - row [ref=e179]:
+                    - columnheader "Product" [ref=e180]
+                    - columnheader "Price" [ref=e181]
+                    - columnheader "Stock" [ref=e182]
+                - rowgroup [ref=e183]:
+                  - row [ref=e184] [cursor=pointer]:
+                    - cell [ref=e185]:
+                      - generic [ref=e192]:
+                        - paragraph [ref=e193]: Circuit Breaker 20A
+                        - paragraph [ref=e194]: Electrical
+                    - cell "650.00" [ref=e195]
+                    - cell "40" [ref=e196]
+                  - row [ref=e197] [cursor=pointer]:
+                    - cell [ref=e198]:
+                      - generic [ref=e205]:
+                        - paragraph [ref=e206]: Water Faucet Chrome
+                        - paragraph [ref=e207]: Plumbing
+                    - cell "1,200.00" [ref=e208]
+                    - cell "18" [ref=e209]
+                  - row [ref=e210] [cursor=pointer]:
+                    - cell [ref=e211]:
+                      - generic [ref=e218]:
+                        - paragraph [ref=e219]: Door Knob Brass
+                        - paragraph [ref=e220]: Hardware
+                    - cell "850.00" [ref=e221]
+                    - cell "25" [ref=e222]
+                  - row [ref=e223] [cursor=pointer]:
+                    - cell [ref=e224]:
+                      - generic [ref=e231]:
+                        - paragraph [ref=e232]: Paint Brush 2in
+                        - paragraph [ref=e233]: Paint
+                    - cell "150.00" [ref=e234]
+                    - cell "60" [ref=e235]
+                  - row [ref=e236] [cursor=pointer]:
+                    - cell [ref=e237]:
+                      - generic [ref=e244]:
+                        - paragraph [ref=e245]: Electrical Tape Roll
+                        - paragraph [ref=e246]: Electrical
+                    - cell "85.00" [ref=e247]
+                    - cell "120" [ref=e248]
+                  - row [ref=e249] [cursor=pointer]:
+                    - cell [ref=e250]:
+                      - generic [ref=e257]:
+                        - paragraph [ref=e258]: PVC Pipe 1/2in x 10ft
+                        - paragraph [ref=e259]: Plumbing
+                    - cell "180.00" [ref=e260]
+                    - cell "100" [ref=e261]
+                  - row [ref=e262] [cursor=pointer]:
+                    - cell [ref=e263]:
+                      - generic [ref=e270]:
+                        - paragraph [ref=e271]: Philips Screwdriver Set
+                        - paragraph [ref=e272]: Tools
+                    - cell "249.00" [ref=e273]
+                    - cell "30" [ref=e274]
+                  - row [ref=e275] [cursor=pointer]:
+                    - cell [ref=e276]:
+                      - generic [ref=e283]:
+                        - paragraph [ref=e284]: Claw Hammer 16oz
+                        - paragraph [ref=e285]: Tools
+                    - cell "349.00" [ref=e286]
+                    - cell "45" [ref=e287]
+            - generic [ref=e288]:
+              - generic "Drag to resize cart pane" [ref=e289]
+              - heading "Cart" [level=2] [ref=e291]
+              - generic [ref=e296]:
+                - textbox [ref=e300]: 2026-10-27T08:16
+                - combobox "Select transaction type" [ref=e307]:
+                  - option "Sale Walk-In" [selected]
+                  - option "Sale P.O."
+                  - option "Return"
+                  - option "Damage"
+                  - option "Adjustment"
+                - 'textbox "Sales Invoice #" [ref=e312]'
+                - 'textbox "Delivery Receipt #" [ref=e317]'
+                - textbox "TIN (Optional)" [ref=e322]
+                - generic [ref=e323]:
+                  - textbox "Buyer name" [ref=e328]
+                  - textbox "Address (Optional)" [ref=e333]
+                  - textbox "Contact (Optional)" [ref=e337]
+                  - textbox "Email (Optional)" [ref=e342]
+                - generic [ref=e343]:
+                  - combobox "Select payment method" [ref=e347]:
+                    - option "Cash" [selected]
+                    - option "Credit"
+                  - combobox "Select delivery method" [ref=e354]:
+                    - option "WalkIn" [selected]
+                    - option "Pickup"
+                    - option "Delivery"
+                    - option "COD"
+              - paragraph [ref=e356]: Cart is empty
+              - generic [ref=e357]:
+                - generic [ref=e358]:
+                  - generic [ref=e359]: Total
+                  - generic [ref=e360]: "0.00"
+                - button "Process Order" [disabled] [ref=e362]
+  - region "Notifications alt+T"
+  - alert [ref=e363]

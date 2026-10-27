@@ -1,0 +1,20 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e4]:
+    - generic [ref=e5]:
+      - img "CWL Hardware" [ref=e6]
+      - paragraph [ref=e7]: Hardware & Supply
+    - generic [ref=e8]:
+      - heading "Sign In" [level=2] [ref=e9]
+      - generic [ref=e10]:
+        - text: Username / Email
+        - textbox "Enter username or email" [ref=e11]
+      - generic [ref=e12]:
+        - text: Password
+        - generic [ref=e13]:
+          - textbox "Enter password" [ref=e14]
+          - button [ref=e15] [cursor=pointer]
+      - button "Sign In" [ref=e19] [cursor=pointer]
+      - link "Forgot Password?" [ref=e21] [cursor=pointer]:
+        - /url: /forgot-password
+  - region "Notifications alt+T"
+  - alert [ref=e22]

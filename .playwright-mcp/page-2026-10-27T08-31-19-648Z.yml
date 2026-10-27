@@ -1,0 +1,147 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e23]:
+    - navigation [ref=e25]:
+      - generic [ref=e26]:
+        - img "CWL Hardware" [ref=e28]
+        - button "Collapse sidebar" [ref=e29] [cursor=pointer]
+      - generic [ref=e33]:
+        - generic [ref=e34]:
+          - button "Overview" [ref=e35] [cursor=pointer]
+          - generic [ref=e38]:
+            - link "Dashboard" [ref=e39] [cursor=pointer]:
+              - /url: /dashboard
+            - link "Finance" [ref=e46] [cursor=pointer]:
+              - /url: /finance
+        - generic [ref=e51]:
+          - button "Commerce" [ref=e52] [cursor=pointer]
+          - generic [ref=e55]:
+            - link "POS Terminal" [ref=e56] [cursor=pointer]:
+              - /url: /pos
+            - link "Purchase Orders" [ref=e62] [cursor=pointer]:
+              - /url: /orders
+            - link "Transactions" [ref=e67] [cursor=pointer]:
+              - /url: /transactions
+            - link "Buyers" [ref=e72] [cursor=pointer]:
+              - /url: /buyers
+        - generic [ref=e79]:
+          - button "Stock" [ref=e80] [cursor=pointer]
+          - generic [ref=e83]:
+            - link "Inventory 784" [ref=e84] [cursor=pointer]:
+              - /url: /inventory
+              - generic [ref=e89]: Inventory
+              - generic [ref=e90]: "784"
+            - link "Categories" [ref=e91] [cursor=pointer]:
+              - /url: /categories
+            - link "Brands" [ref=e98] [cursor=pointer]:
+              - /url: /brands
+            - link "Suppliers" [ref=e103] [cursor=pointer]:
+              - /url: /suppliers
+            - link "Restocks" [ref=e110] [cursor=pointer]:
+              - /url: /restocks
+        - generic [ref=e115]:
+          - button "Monitoring" [ref=e116] [cursor=pointer]
+          - generic [ref=e119]:
+            - link "Audit Logs" [ref=e120] [cursor=pointer]:
+              - /url: /audit-log
+            - link "Downloadables" [ref=e124] [cursor=pointer]:
+              - /url: /downloadables
+        - generic [ref=e129]:
+          - button "Administration" [ref=e130] [cursor=pointer]
+          - link "Users" [ref=e134] [cursor=pointer]:
+            - /url: /users
+      - button "Sign Out" [ref=e143] [cursor=pointer]
+    - generic [ref=e147]:
+      - banner [ref=e148]:
+        - button "Toggle Sidebar" [ref=e150] [cursor=pointer]
+        - generic [ref=e153]:
+          - button "9+" [ref=e154] [cursor=pointer]
+          - button [ref=e159] [cursor=pointer]
+          - generic [ref=e163]:
+            - generic [ref=e164]: P
+            - generic [ref=e165]:
+              - paragraph [ref=e166]: Playwright
+              - paragraph
+      - main [ref=e167]:
+        - generic [ref=e168]:
+          - generic [ref=e169]:
+            - generic [ref=e171]:
+              - heading "Dashboard" [level=1] [ref=e172]
+              - paragraph [ref=e173]: Real-time operational overview
+            - generic [ref=e174]:
+              - button "Dashboard CSV" [ref=e175] [cursor=pointer]
+              - button "Transactions CSV" [ref=e179] [cursor=pointer]
+          - generic [ref=e183]:
+            - generic [ref=e184]:
+              - generic [ref=e185]: Gross Sales (Today)
+              - paragraph [ref=e191]: 128,596.00
+              - paragraph [ref=e192]: "▲ Daily txn: 42"
+            - generic [ref=e193]:
+              - generic [ref=e194]: Total Inventory Value
+              - paragraph [ref=e200]: 8,156,475.06
+              - paragraph
+            - generic [ref=e201]:
+              - generic [ref=e202]: Total Transactions
+              - paragraph [ref=e208]: 4,977
+              - paragraph [ref=e209]: All time
+            - generic [ref=e210]:
+              - generic [ref=e211]: Active Products
+              - paragraph [ref=e218]: 2,738
+              - paragraph [ref=e219]: SKUs in system
+            - generic [ref=e220]:
+              - generic [ref=e221]: Low Stock Alerts
+              - paragraph [ref=e226]: "784"
+              - paragraph [ref=e227]: Below threshold
+            - generic [ref=e229]:
+              - heading "Revenue Trend (7 Days)" [level=3] [ref=e230]
+              - generic [ref=e231]: +12.5% vs last week
+            - generic [ref=e237]:
+              - generic [ref=e238]:
+                - heading "Recent Transactions" [level=3] [ref=e239]
+                - generic [ref=e240]: 100 total
+              - generic [ref=e241]:
+                - generic [ref=e242] [cursor=pointer]:
+                  - generic [ref=e246]:
+                    - paragraph [ref=e247]: ROSEL KUYA JUNIOR
+                    - paragraph [ref=e248]: Sale WalkIn · 765.00
+                  - generic [ref=e249]: Oct 27, 02:58 PM
+                - generic [ref=e250] [cursor=pointer]:
+                  - generic [ref=e254]:
+                    - paragraph [ref=e255]: SOLDIER of CRIST
+                    - paragraph [ref=e256]: Sale WalkIn · 4,805.00
+                  - generic [ref=e257]: Oct 27, 02:46 PM
+                - generic [ref=e258] [cursor=pointer]:
+                  - generic [ref=e262]:
+                    - paragraph [ref=e263]: CWL Hardware (Company Restock)
+                    - paragraph [ref=e264]: Restock · 153,934.78
+                  - generic [ref=e265]: Oct 27, 02:39 PM
+                - generic [ref=e266] [cursor=pointer]:
+                  - generic [ref=e270]:
+                    - paragraph [ref=e271]: ALCATREM CONSTRUCTION
+                    - paragraph [ref=e272]: Sale WalkIn · 90.00
+                  - generic [ref=e273]: Oct 27, 02:39 PM
+                - generic [ref=e274] [cursor=pointer]:
+                  - generic [ref=e278]:
+                    - paragraph [ref=e279]: ANDY ROMANO
+                    - paragraph [ref=e280]: Sale WalkIn · 3,180.00
+                  - generic [ref=e281]: Oct 27, 02:13 PM
+                - generic [ref=e282] [cursor=pointer]:
+                  - generic [ref=e286]:
+                    - paragraph [ref=e287]: CUSTOMER
+                    - paragraph [ref=e288]: Sale WalkIn · 505.00
+                  - generic [ref=e289]: Oct 27, 02:10 PM
+            - heading "Transaction Types" [level=3] [ref=e291]
+            - heading "Stock Status" [level=3] [ref=e295]
+            - generic [ref=e298]:
+              - heading "Quick Summary" [level=3] [ref=e299]
+              - generic [ref=e300]:
+                - generic [ref=e301]:
+                  - generic [ref=e302]: Today's Sales
+                  - generic [ref=e303]: 128,596.00
+                - generic [ref=e306]:
+                  - generic [ref=e307]: Active Products
+                  - generic [ref=e308]: 2,738
+                - generic [ref=e311]:
+                  - generic [ref=e312]: Low Stock Items
+                  - generic [ref=e313]: "784"
+  - region "Notifications alt+T"
+  - alert [ref=e22]: Dashboard
