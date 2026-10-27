@@ -21,15 +21,15 @@ function auth(req: NextRequest): NextResponse | null {
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { receiptNumber: string } },
+  { params }: { params: Promise<{ receiptNumber: string }> },
 ) {
   const unauthorized = auth(req);
   if (unauthorized) return unauthorized;
 
   try {
-    const receiptNumber = Number(params.receiptNumber);
+    const { receiptNumber } = await params;
     const transaction = await prisma.transaction.findFirst({
-      where: { receiptNumber },
+      where: { receiptNumber: Number(receiptNumber) },
       include: {
         items: { include: { product: true } },
         buyer: true,
