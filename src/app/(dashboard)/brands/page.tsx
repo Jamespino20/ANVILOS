@@ -1,0 +1,739 @@
+/*
+App Name: CWL Hardware
+App Client: CWL Hardware
+Author: James Bryant D. Espino
+URL: https://github.com/Jamespino20
+Last Update Date: July 11, 2026
+*/
+
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import {
+  getBrands as fetchBrands,
+  createBrand,
+  editBrand,
+  deleteBrand,
+  getProducts,
+} from "@/actions";
+import { callAction } from "@/lib/client-action";
+import {
+  Plus,
+  X,
+  Loader2,
+  Pencil,
+  Trash2,
+  Package,
+  Tag,
+  ChevronLeft,
+  ChevronRight,
+  Search,
+} from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
+import { TableSkeleton } from "@/components/ui/skeleton";
+import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { ExportDialog } from "@/components/export-dialog";
+import type { Brand, Product } from "@prisma/client";
+import { toast } from "sonner";
+import { useSession } from "next-auth/react";
+
+const PER_PAGE = 10;
+
+export default function BrandsPage() {
+  const router = useRouter();
+  const { data: session } = useSession();
+  const isLoggedIn = !!(session?.user as any)?.role;
+  const [brands, setBrands] = useState<
+    (Brand & { _count: { products: number } })[]
+  >([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState("");
+  const [showAdd, setShowAdd] = useState(false);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<number | null>(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+  const [deleteError, setDeleteError] = useState("");
+  const [adding, setAdding] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [brandName, setBrandName] = useState("");
+  const [editName, setEditName] = useState("");
+  const [error, setError] = useState("");
+  const [page, setPage] = useState(1);
+
+  // Product modal state
+  const [productModalBrand, setProductModalBrand] = useState<{
+    id: number;
+    name: string;
+  } | null>(null);
+  const [productModalProducts, setProductModalProducts] = useState<Product[]>(
+    [],
+  );
+  const [productModalLoading, setProductModalLoading] = useState(false);
+  const [productModalPage, setProductModalPage] = useState(1);
+  const PRODUCT_MODAL_PAGE_SIZE = 8;
+
+  useEffect(() => {
+    fetchBrands().then((data) => {
+      setBrands(data as any);
+      setLoading(false);
+    });
+  }, []);
+
+  const filtered = brands.filter(
+    (b) => !search || b.name.toLowerCase().includes(search.toLowerCase()),
+  );
+  const totalPages = Math.ceil(filtered.length / PER_PAGE);
+  const paginated = filtered.slice((page - 1) * PER_PAGE, page * PER_PAGE);
+
+  useEffect(() => {
+    if (page > totalPages && totalPages > 0) setPage(totalPages);
+  }, [page, totalPages]);
+
+  function refetch() {
+    fetchBrands().then((data) => {
+      setBrands(data as any);
+    });
+  }
+
+  async function handleAdd() {
+    if (!brandName.trim()) return;
+    setAdding(true);
+    setError("");
+    try {
+      await callAction(createBrand(brandName.trim()));
+      refetch();
+      setShowAdd(false);
+      setBrandName("");
+      router.refresh();
+      toast.success("Brand created successfully");
+    } catch (e: any) {
+      setError(e.message || "Failed to create brand");
+      toast.error(e.message || "Failed to create brand");
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  function openEdit(brand: (typeof brands)[number]) {
+    setEditId(brand.id);
+    setEditName(brand.name);
+    setError("");
+  }
+
+  async function handleSaveEdit() {
+    if (!editId || !editName.trim()) return;
+    setSaving(true);
+    setError("");
+    try {
+      await callAction(editBrand(editId, editName.trim()));
+      refetch();
+      setEditId(null);
+      setEditName("");
+      router.refresh();
+      toast.success("Brand updated successfully");
+    } catch (e: any) {
+      setError(e.message || "Failed to update brand");
+      toast.error(e.message || "Failed to update brand");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function handleDelete() {
+    if (deleteTarget === null) return;
+    setDeleteLoading(true);
+    setDeleteError("");
+    try {
+      await callAction(deleteBrand(deleteTarget));
+      refetch();
+      setDeleteTarget(null);
+      router.refresh();
+      toast.success("Brand deleted successfully");
+    } catch (e: any) {
+      setDeleteError(e.message || "Failed to delete brand");
+      toast.error(e.message || "Failed to delete brand");
+      setDeleteTarget(null);
+    } finally {
+      setDeleteLoading(false);
+    }
+  }
+
+  async function openProductModal(brand: { id: number; name: string }) {
+    setProductModalBrand(brand);
+    setProductModalPage(1);
+    setProductModalLoading(true);
+    try {
+      const products = await getProducts({ brandId: brand.id });
+      setProductModalProducts(products);
+    } catch {
+      setProductModalProducts([]);
+    } finally {
+      setProductModalLoading(false);
+    }
+  }
+
+  function renderPageNumbers() {
+    const pages: (number | "ellipsis")[] = [];
+    if (totalPages <= 7) {
+      for (let i = 1; i <= totalPages; i++) pages.push(i);
+    } else {
+      pages.push(1);
+      if (page > 3) pages.push("ellipsis");
+      const start = Math.max(2, page - 1);
+      const end = Math.min(totalPages - 1, page + 1);
+      for (let i = start; i <= end; i++) pages.push(i);
+      if (page < totalPages - 2) pages.push("ellipsis");
+      pages.push(totalPages);
+    }
+    return pages.map((p, i) =>
+      p === "ellipsis" ? (
+        <span key={`e${i}`} className="px-1 text-[#94a3b8] select-none">
+          ...
+        </span>
+      ) : (
+        <button
+          key={p}
+          onClick={() => setPage(p)}
+          className={`min-w-[32px] h-8 text-xs font-semibold rounded-lg transition-all ${
+            p === page
+              ? "bg-[#fd761a] text-white shadow-sm"
+              : "text-[#64748b] hover:bg-[#f1f5f9]"
+          }`}
+        >
+          {p}
+        </button>
+      ),
+    );
+  }
+
+  if (loading)
+    return (
+      <div className="space-y-5">
+        <PageHeader title="Brand Management" subtitle="Loading..." />
+        <TableSkeleton rows={6} cols={5} />
+      </div>
+    );
+
+  return (
+    <div className="space-y-5">
+      <PageHeader
+        title="Brand Management"
+        subtitle="Manage product brands — add, edit, and remove brands."
+      />
+
+      <div className="bg-white border border-[#e2e8f0] rounded-xl p-4 flex flex-col lg:flex-row gap-4 items-center">
+        <div className="relative w-full lg:flex-1 min-w-0 sm:min-w-[200px]">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-[#94a3b8]" />
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => {
+              setSearch(e.target.value);
+              setPage(1);
+            }}
+            placeholder="Search by brand name..."
+            className="w-full pl-10 pr-4 py-2.5 border border-[#e2e8f0] rounded-lg text-sm bg-white focus:outline-none focus:border-[#fd761a] focus:ring-2 focus:ring-[#fd761a]/10"
+          />
+        </div>
+        <div className="flex gap-2 w-full lg:w-auto flex-wrap">
+          <ExportDialog
+            filename="brands"
+            allColumns={[
+              { key: "name", label: "Name" },
+              { key: "_count.products", label: "Products" },
+              { key: "createdAt", label: "Created" },
+            ]}
+            fetchRows={async (selected) =>
+              filtered.map((brand) =>
+                selected.map((key) => {
+                  if (key === "name") return brand.name;
+                  if (key === "_count.products")
+                    return String(brand._count.products);
+                  if (key === "createdAt")
+                    return brand.createdAt
+                      ? new Date(brand.createdAt).toLocaleDateString("en-PH", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "—";
+                  return "";
+                }),
+              )
+            }
+          />
+          {isLoggedIn && (
+            <button
+              onClick={() => {
+                setShowAdd(true);
+                setError("");
+                setBrandName("");
+              }}
+              className="flex-1 lg:flex-none flex items-center justify-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#fd761a] to-[#e56600] text-white text-sm font-semibold rounded-lg shadow-lg shadow-[#fd761a]/20 hover:shadow-xl hover:shadow-[#fd761a]/25 transition-all duration-200 active:scale-[0.98]"
+            >
+              <Plus className="h-4 w-4" />{" "}
+              <span className="sm:inline">Add Brand</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="bg-white border border-[#e2e8f0] rounded-xl overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="bg-[#f8fafc] border-b border-[#e2e8f0]">
+                <th className="text-left p-4 text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+                  Name
+                </th>
+                <th className="text-center p-4 text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+                  Products
+                </th>
+                <th className="text-left p-4 text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+                  Created
+                </th>
+                {isLoggedIn && (
+                  <th className="text-center p-4 text-[11px] font-semibold text-[#64748b] uppercase tracking-wider w-28">
+                    Actions
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-[#e2e8f0]">
+              {paginated.map((brand, i) => (
+                <tr
+                  key={brand.id}
+                  className={`${i % 2 === 0 ? "" : "bg-[#fafbfc]"} hover:bg-[#f1f5f9] transition-colors`}
+                >
+                  <td className="p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="w-9 h-9 rounded-lg bg-gradient-to-br from-[#fd761a]/10 to-[#fd761a]/5 flex items-center justify-center">
+                        <Tag className="h-4 w-4 text-[#fd761a]" />
+                      </div>
+                      <span className="font-medium text-[#0e212c]">
+                        {brand.name}
+                      </span>
+                    </div>
+                  </td>
+                  <td className="p-4 text-center">
+                    <button
+                      onClick={() =>
+                        openProductModal({ id: brand.id, name: brand.name })
+                      }
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-[#f1f5f9] text-[#64748b] text-xs font-semibold hover:bg-[#e2e8f0] hover:text-[#0e212c] transition-colors cursor-pointer"
+                    >
+                      <Package className="h-3 w-3" />
+                      Products: {brand._count.products}
+                    </button>
+                  </td>
+                  <td className="p-4 text-[#64748b]">
+                    {brand.createdAt
+                      ? new Date(brand.createdAt).toLocaleDateString("en-PH", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })
+                      : "—"}
+                  </td>
+                  {isLoggedIn && (
+                    <td className="p-4 text-center">
+                      <div className="flex items-center justify-center gap-1">
+                        <button
+                          onClick={() => openEdit(brand)}
+                          className="p-1.5 rounded-md text-[#94a3b8] hover:text-[#fd761a] hover:bg-amber-50 transition-all"
+                          title="Edit Brand"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                        {brand._count.products === 0 && (
+                          <button
+                            onClick={() => {
+                              setDeleteTarget(brand.id);
+                              setDeleteError("");
+                            }}
+                            className="p-1.5 rounded-md text-[#94a3b8] hover:text-rose-500 hover:bg-rose-50 transition-all"
+                            title="Delete Brand"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        )}
+                      </div>
+                    </td>
+                  )}
+                </tr>
+              ))}
+              {paginated.length === 0 && (
+                <tr>
+                  <td
+                    colSpan={isLoggedIn ? 5 : 3}
+                    className="p-8 text-center text-[#94a3b8]"
+                  >
+                    No brands found. Click &quot;Add Brand&quot; to create one.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {brands.length > 0 && (
+          <div className="flex items-center justify-between px-4 py-3 border-t border-[#e2e8f0] bg-[#fafbfc]">
+            <span className="text-xs text-[#64748b]">
+              Showing {paginated.length} of {filtered.length}{" "}
+              {filtered.length === 1 ? "brand" : "brands"}
+            </span>
+            <div className="flex items-center gap-1">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page === 1}
+                className="h-8 w-8 flex items-center justify-center rounded-lg text-[#64748b] hover:bg-[#f1f5f9] disabled:opacity-30 disabled:pointer-events-none transition-all"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+              {renderPageNumbers()}
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page === totalPages}
+                className="h-8 w-8 flex items-center justify-center rounded-lg text-[#64748b] hover:bg-[#f1f5f9] disabled:opacity-30 disabled:pointer-events-none transition-all"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Add Brand Modal */}
+      {showAdd && (
+        <div
+          className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm flex items-center justify-center"
+          onClick={() => {
+            setShowAdd(false);
+            setError("");
+            setBrandName("");
+          }}
+        >
+          <div
+            className="bg-white rounded-xl shadow-2xl border border-[#e2e8f0] w-full max-w-sm mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-5 border-b border-[#e2e8f0]">
+              <h2 className="text-lg font-bold text-[#0e212c]">Add Brand</h2>
+              <button
+                onClick={() => {
+                  setShowAdd(false);
+                  setError("");
+                  setBrandName("");
+                }}
+                className="p-1.5 rounded-lg hover:bg-[#f1f5f9] text-[#64748b] transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              {error && (
+                <div className="px-3.5 py-2.5 bg-rose-50 border border-rose-200 rounded-lg text-sm text-rose-700">
+                  {error}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                  Brand Name *
+                </label>
+                <input
+                  value={brandName}
+                  onChange={(e) => {
+                    setBrandName(e.target.value);
+                    setError("");
+                  }}
+                  placeholder="e.g. DeWalt"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleAdd();
+                  }}
+                  autoFocus
+                  className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm text-[#0e212c] focus:outline-none focus:border-[#fd761a] focus:ring-2 focus:ring-[#fd761a]/10"
+                />
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => {
+                    setShowAdd(false);
+                    setError("");
+                    setBrandName("");
+                  }}
+                  className="flex-1 py-2.5 border border-[#e2e8f0] text-sm font-medium text-[#64748b] rounded-lg hover:bg-[#f8fafc] transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleAdd}
+                  disabled={!brandName.trim() || adding}
+                  className="flex-1 py-2.5 bg-gradient-to-r from-[#fd761a] to-[#e56600] text-white text-sm font-semibold rounded-lg shadow-lg shadow-[#fd761a]/20 hover:shadow-xl transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {adding ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" /> Adding...
+                    </>
+                  ) : (
+                    "Add Brand"
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Edit Brand Modal */}
+      {editId !== null && (
+        <div
+          className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm flex items-center justify-center"
+          onClick={() => {
+            setEditId(null);
+            setError("");
+            setEditName("");
+          }}
+        >
+          <div
+            className="bg-white rounded-xl shadow-2xl border border-[#e2e8f0] w-full max-w-sm mx-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-6 py-5 border-b border-[#e2e8f0]">
+              <h2 className="text-lg font-bold text-[#0e212c]">Edit Brand</h2>
+              <button
+                onClick={() => {
+                  setEditId(null);
+                  setError("");
+                  setEditName("");
+                }}
+                className="p-1.5 rounded-lg hover:bg-[#f1f5f9] text-[#64748b] transition-colors"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="p-6 space-y-4">
+              {error && (
+                <div className="px-3.5 py-2.5 bg-rose-50 border border-rose-200 rounded-lg text-sm text-rose-700">
+                  {error}
+                </div>
+              )}
+              <div>
+                <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                  Brand Name *
+                </label>
+                <input
+                  value={editName}
+                  onChange={(e) => {
+                    setEditName(e.target.value);
+                    setError("");
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleSaveEdit();
+                  }}
+                  autoFocus
+                  className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm text-[#0e212c] focus:outline-none focus:border-[#fd761a] focus:ring-2 focus:ring-[#fd761a]/10"
+                />
+              </div>
+              <div className="flex gap-3 pt-2">
+                <button
+                  onClick={() => {
+                    setEditId(null);
+                    setError("");
+                    setEditName("");
+                  }}
+                  className="flex-1 py-2.5 border border-[#e2e8f0] text-sm font-medium text-[#64748b] rounded-lg hover:bg-[#f8fafc] transition-all"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveEdit}
+                  disabled={!editName.trim() || saving}
+                  className="flex-1 py-2.5 bg-gradient-to-r from-[#fd761a] to-[#e56600] text-white text-sm font-semibold rounded-lg shadow-lg shadow-[#fd761a]/20 hover:shadow-xl transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {saving ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" /> Saving...
+                    </>
+                  ) : (
+                    "Save Changes"
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Product Modal */}
+      {productModalBrand &&
+        (() => {
+          const totalPages = Math.ceil(
+            productModalProducts.length / PRODUCT_MODAL_PAGE_SIZE,
+          );
+          const paged = productModalProducts.slice(
+            (productModalPage - 1) * PRODUCT_MODAL_PAGE_SIZE,
+            productModalPage * PRODUCT_MODAL_PAGE_SIZE,
+          );
+          return (
+            <div className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm flex items-center justify-center">
+              <div
+                className="bg-white rounded-xl shadow-2xl border border-[#e2e8f0] w-full max-w-3xl mx-4 max-h-[85vh] flex flex-col"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-center justify-between px-6 py-5 border-b border-[#e2e8f0] shrink-0">
+                  <h2 className="text-lg font-bold text-[#0e212c]">
+                    Products by &quot;{productModalBrand.name}&quot;
+                  </h2>
+                  <button
+                    onClick={() => setProductModalBrand(null)}
+                    className="p-1.5 rounded-lg hover:bg-[#f1f5f9] text-[#64748b] transition-colors"
+                  >
+                    <X className="h-5 w-5" />
+                  </button>
+                </div>
+                <div className="flex-1 overflow-y-auto">
+                  {productModalLoading ? (
+                    <div className="flex items-center justify-center py-12">
+                      <Loader2 className="h-6 w-6 animate-spin text-[#fd761a]" />
+                    </div>
+                  ) : productModalProducts.length === 0 ? (
+                    <p className="text-center text-[#94a3b8] py-12">
+                      No products with this brand.
+                    </p>
+                  ) : (
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="bg-[#f8fafc] border-b border-[#e2e8f0]">
+                          <th className="text-left p-4 text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+                            Product
+                          </th>
+                          <th className="text-left p-4 text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+                            Category
+                          </th>
+                          <th className="text-right p-4 text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+                            Unit Price
+                          </th>
+                          <th className="text-right p-4 text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+                            Selling Price
+                          </th>
+                          <th className="text-right p-4 text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+                            Qty
+                          </th>
+                          <th className="text-center p-4 text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
+                            Status
+                          </th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[#f1f5f9]">
+                        {paged.map((p) => {
+                          const isOut = p.quantity === 0;
+                          const isLow =
+                            p.quantity > 0 && p.quantity <= p.minThreshold;
+                          return (
+                            <tr
+                              key={p.id}
+                              className="hover:bg-[#f8fafc] transition-colors"
+                            >
+                              <td className="p-4 font-medium text-[#0e212c]">
+                                {p.productName}
+                              </td>
+                              <td className="p-4 text-[#64748b]">
+                                {p.category || "\u2014"}
+                              </td>
+                              <td className="p-4 text-right font-mono text-[#94a3b8]">
+                                {p.unitPrice
+                                  ? Number(p.unitPrice).toLocaleString(
+                                      "en-PH",
+                                      {
+                                        minimumFractionDigits: 2,
+                                        maximumFractionDigits: 2,
+                                      },
+                                    )
+                                  : "\u2014"}
+                              </td>
+                              <td className="p-4 text-right font-mono text-[#0e212c]">
+                                {Number(p.sellingPrice).toLocaleString(
+                                  "en-PH",
+                                  {
+                                    minimumFractionDigits: 2,
+                                    maximumFractionDigits: 2,
+                                  },
+                                )}
+                              </td>
+                              <td
+                                className={`p-4 text-right font-mono ${isOut ? "text-rose-600 font-bold" : isLow ? "text-amber-600 font-bold" : "text-[#0e212c]"}`}
+                              >
+                                {p.quantity}
+                              </td>
+                              <td className="p-4 text-center">
+                                <span
+                                  className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold ${isOut ? "bg-rose-50 text-rose-700 border border-rose-200" : isLow ? "bg-amber-50 text-amber-700 border border-amber-200" : "bg-emerald-50 text-emerald-700 border border-emerald-200"}`}
+                                >
+                                  {isOut ? "OUT" : isLow ? "LOW" : "IN STOCK"}
+                                </span>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+                {totalPages > 1 && (
+                  <div className="flex items-center justify-between px-6 py-3 border-t border-[#e2e8f0] shrink-0 text-xs text-[#64748b]">
+                    <span>
+                      {productModalProducts.length} product
+                      {productModalProducts.length !== 1 ? "s" : ""}
+                    </span>
+                    <div className="flex items-center gap-1">
+                      <button
+                        disabled={productModalPage === 1}
+                        onClick={() =>
+                          setProductModalPage((p) => Math.max(1, p - 1))
+                        }
+                        className="p-1 rounded hover:bg-[#f1f5f9] disabled:opacity-30 transition-colors"
+                      >
+                        <ChevronLeft className="h-3.5 w-3.5" />
+                      </button>
+                      <span className="px-2">
+                        {productModalPage} / {totalPages}
+                      </span>
+                      <button
+                        disabled={productModalPage === totalPages}
+                        onClick={() =>
+                          setProductModalPage((p) =>
+                            Math.min(totalPages, p + 1),
+                          )
+                        }
+                        className="p-1 rounded hover:bg-[#f1f5f9] disabled:opacity-30 transition-colors"
+                      >
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
+      {/* Delete Confirm Modal */}
+      <ConfirmModal
+        open={deleteTarget !== null}
+        onClose={() => {
+          setDeleteTarget(null);
+          setDeleteError("");
+        }}
+        onConfirm={handleDelete}
+        title="Delete Brand"
+        message={
+          deleteError ||
+          "Are you sure you want to delete this brand? This action cannot be undone."
+        }
+        confirmLabel={deleteLoading ? "Deleting..." : "Delete"}
+        variant="danger"
+      />
+    </div>
+  );
+}
