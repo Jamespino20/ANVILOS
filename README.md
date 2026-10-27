@@ -31,17 +31,17 @@ npm run dev
 
 ## Environment Variables
 
-| Variable              | Description                                    | Required |
-| --------------------- | ---------------------------------------------- | -------- |
-| `DATABASE_URL`        | MySQL connection string (`mysql://...`)        | Yes      |
-| `AUTH_SECRET`         | Auth.js encryption secret                      | Yes      |
-| `AUTH_URL`            | Base URL for Auth.js (e.g. `https://...`)      | Yes      |
-| `NEXT_PUBLIC_API_URL` | Public API base URL                            | No       |
-| `SMTP_HOST`           | SMTP server for email verification             | No       |
-| `SMTP_PORT`           | SMTP port                                      | No       |
-| `SMTP_USER`           | SMTP username                                  | No       |
-| `SMTP_PASS`           | SMTP password                                  | No       |
-| `SMTP_FROM`           | Sender email address                           | No       |
+| Variable              | Description                               | Required |
+| --------------------- | ----------------------------------------- | -------- |
+| `HELM_DATABASE_URL`   | MySQL connection string (`mysql://...`)   | Yes      |
+| `AUTH_SECRET`         | Auth.js encryption secret                 | Yes      |
+| `AUTH_URL`            | Base URL for Auth.js (e.g. `https://...`) | Yes      |
+| `NEXT_PUBLIC_API_URL` | Public API base URL                       | No       |
+| `SMTP_HOST`           | SMTP server for email verification        | No       |
+| `SMTP_PORT`           | SMTP port                                 | No       |
+| `SMTP_USER`           | SMTP username                             | No       |
+| `SMTP_PASS`           | SMTP password                             | No       |
+| `SMTP_FROM`           | Sender email address                      | No       |
 
 ---
 
@@ -129,6 +129,7 @@ AnvilOS/
 ## Features
 
 ### Authentication & Authorization
+
 - **Auth.js v5** — Credentials provider with JWT strategy
 - **Login** — Username or email, dual-password hashing (current + legacy)
 - **Registration** — Email verification required before account activation
@@ -139,6 +140,7 @@ AnvilOS/
 - **Rate Limiting** — DB-backed per-route limits (login: 5/15min, register: 5/15min per IP)
 
 ### POS Terminal
+
 - **Transaction Types** — Sale (Walk-in / P.O.), Return, Damage, Adjustment
 - **Payment Methods** — Cash, Credit (with due date), Cheque (with bank details)
 - **Delivery Methods** — Walk-in, Pickup, Delivery, COD
@@ -148,6 +150,7 @@ AnvilOS/
 - **Brand Display** — Product names include brand in parentheses
 
 ### Inventory Management
+
 - **Product CRUD** — Name, category (parent-child), brand, supplier, pricing, stock
 - **Dual Pricing** — `sellingPrice` (retail) + `unitPrice` (cost from restocks)
 - **Inventory Flags** — Fast Moving, Sell by Weight, Sell by Box (mutually exclusive)
@@ -156,28 +159,33 @@ AnvilOS/
 - **Column Sorting** — Product Name, Category, Supplier, Brand
 
 ### Categories & Brands
+
 - **Hierarchical Categories** — Parent-child nesting (one level only)
 - **Category Guard** — Cannot assign parent to another parent
 - **Brand Module** — Independent brand management with product modals
 
 ### Suppliers
+
 - **Supplier CRUD** — Name, contact, address, TIN (optional)
 - **Product Modal** — View linked products with pagination
 - **Delete Guard** — Only deletable when zero products
 
 ### Purchase Orders (SalePO)
+
 - **Order Management** — Track Placed → Processing → On the Way → Completed
 - **Delivery Tracking** — Reference number, notes, deliverer name
 - **Item Controls** — On the Way status disables quantity/remove controls
 - **Pending Badge** — Sidebar shows pending PO count
 
 ### Buyers
+
 - **Buyer Profiles** — Name, type (All/Walk-In/P.O.), contact info, address
 - **Profile Pictures** — Image upload in edit modal
 - **Credit Tracking** — Credit balance auto-managed on credit sales
 - **Product Modal** — View purchase history with pagination
 
 ### Transactions
+
 - **Detail Modal** — Full transaction view (replaces expandable row)
 - **Editable Invoice** — Click-to-edit invoice number
 - **Payment Filter** — Filter by Cash/Credit
@@ -187,38 +195,45 @@ AnvilOS/
 - **Debit Memo** — Reference receipt for returns/damages
 
 ### Restocks
+
 - **Cost Price Input** — Per-item cost price (stored in TransactionItem)
 - **Product Grid** — 3-column layout in max-w-6xl modal
 - **Grand Total** — Sum of costPrice × quantity
 
 ### Finance
+
 - **KPI Cards** — Gross Sales, Gross Revenue, Net Revenue, Returns Loss, Restocks Cost, Damages Loss
 - **Payment Breakdown** — Cash vs Credit totals (sales only)
 - **Cash Flow Trend** — Daily bar chart with date filtering
 - **Top Products** — Revenue-sorted product list
 
 ### Dashboard
+
 - **Daily KPIs** — Sales, transactions, active products, low stock alerts
 - **Revenue Chart** — 7-day trend
 - **Recent Transactions** — Quick view with receipt links
 
 ### Audit Logs
+
 - **Immutable Trail** — All CRUD operations logged with actor fingerprint
 - **Filters** — Search, panel dropdown, date range, user/seller filter
 - **Detail Modal** — Before/after delta parsing with `→` pattern detection
 - **Profile Pictures** — User images in table and modal
 
 ### Users
+
 - **User Management** — Only SUPERADMIN can edit ADMIN users
 - **Profile Pictures** — Displayed in table
 - **Role Toggle** — ToggleLeft/ToggleRight with confirm modal (soft delete via `isActive`)
 
 ### Notifications
+
 - **Per-User Read Status** — NotificationRead junction table
 - **Read All** — Mark all as read button
 - **Pagination** — Infinite scroll with load more
 
 ### UI/UX
+
 - **Collapsible Sidebar** — Grouped nav with collapsed margin fix
 - **Dark Mode** — Class-based toggle persisted to localStorage
 - **Auth Pages** — Forced light mode
@@ -230,6 +245,7 @@ AnvilOS/
 - **PHP Prefix** — Receipts use "PHP" (not ₱) for jsPDF Courier compatibility
 
 ### Security
+
 - **Input Sanitization** — All auth routes sanitized
 - **CSP Headers** — Content Security Policy configured
 - **Cache Busting** — `no-cache, no-store, must-revalidate` on all routes
@@ -239,51 +255,51 @@ AnvilOS/
 
 ## Database Schema (14 models)
 
-| Model              | Purpose                                                                |
-| ------------------ | ---------------------------------------------------------------------- |
+| Model              | Purpose                                                                                         |
+| ------------------ | ----------------------------------------------------------------------------------------------- |
 | `User`             | Users — name, username, email, passwordHash, role (SUPERADMIN/ADMIN/STAFF), TOTP, profile image |
-| `Category`         | Hierarchical product categories (self-referencing parentCategoryId)    |
-| `Brand`            | Product brands (independent module)                                    |
-| `Supplier`         | Vendor profiles — name, contact, address, TIN                          |
-| `Product`          | Inventory — sellingPrice, unitPrice, quantities, flags, brand FK      |
-| `Transaction`      | Sales, returns, restocks, damages, adjustments — payment, delivery, credit, cheque |
-| `TransactionItem`  | Line items — productId, qty, unitPrice (historical), costPrice         |
-| `Buyer`            | Customer profiles — name, type, contact, credit balance, profile image |
-| `Notification`     | System-generated alerts                                                |
-| `NotificationRead` | Per-user read status junction table                                    |
-| `AuditLog`         | Full audit trail — actor, panel, action, details, timestamp            |
-| `EmailToken`       | Email verification + password reset tokens (6-digit code + secure link)|
-| `RateLimit`        | DB-backed rate limiting per route/IP                                   |
-| `Session`          | Auth.js sessions (managed by Auth.js)                                  |
+| `Category`         | Hierarchical product categories (self-referencing parentCategoryId)                             |
+| `Brand`            | Product brands (independent module)                                                             |
+| `Supplier`         | Vendor profiles — name, contact, address, TIN                                                   |
+| `Product`          | Inventory — sellingPrice, unitPrice, quantities, flags, brand FK                                |
+| `Transaction`      | Sales, returns, restocks, damages, adjustments — payment, delivery, credit, cheque              |
+| `TransactionItem`  | Line items — productId, qty, unitPrice (historical), costPrice                                  |
+| `Buyer`            | Customer profiles — name, type, contact, credit balance, profile image                          |
+| `Notification`     | System-generated alerts                                                                         |
+| `NotificationRead` | Per-user read status junction table                                                             |
+| `AuditLog`         | Full audit trail — actor, panel, action, details, timestamp                                     |
+| `EmailToken`       | Email verification + password reset tokens (6-digit code + secure link)                         |
+| `RateLimit`        | DB-backed rate limiting per route/IP                                                            |
+| `Session`          | Auth.js sessions (managed by Auth.js)                                                           |
 
 ---
 
 ## Routes
 
-| Route              | Type     | Access        | Description                                    |
-| ------------------ | -------- | ------------- | ---------------------------------------------- |
-| `/login`           | Static   | Public        | Login (username/email + TOTP)                  |
-| `/register`        | Static   | Public        | Registration with email verification           |
-| `/forgot-password` | Static   | Public        | Password reset via email                       |
-| `/dashboard`       | Dynamic  | All roles     | KPIs, revenue chart, recent transactions       |
-| `/pos`             | Dynamic  | All roles     | POS Terminal with draggable cart                |
-| `/inventory`       | Dynamic  | All roles     | Product CRUD, brands, suppliers, stock         |
-| `/categories`      | Dynamic  | Admin+        | Hierarchical category management               |
-| `/brands`          | Dynamic  | Admin+        | Brand management                               |
-| `/transactions`    | Dynamic  | All roles     | Transaction log with detail modals             |
-| `/orders`          | Dynamic  | All roles     | Purchase Order management with delivery        |
-| `/buyers`          | Dynamic  | All roles     | Buyer profiles with profile pictures           |
-| `/suppliers`       | Dynamic  | All roles     | Supplier CRUD with TIN                         |
-| `/restocks`        | Dynamic  | All roles     | Restock history with cost tracking             |
-| `/finance`         | Dynamic  | Admin+        | Financial KPIs, cash flow, top products        |
-| `/audit-log`       | Dynamic  | Admin+        | Audit trail with user filter                   |
-| `/users`           | Dynamic  | SUPERADMIN    | User management                                |
-| `/settings`        | Dynamic  | All roles     | Profile, password, TOTP setup                  |
-| `/notifications`   | Dynamic  | All roles     | Notification center                            |
-| `/support`         | Dynamic  | All roles     | Support modal                                  |
-| `/api/auth/*`      | Dynamic  | Public        | Auth.js + register/verify/reset endpoints      |
-| `/api/notifications`| Dynamic | All roles     | Notification CRUD                              |
-| `/api/clear-cookies`| Static  | Public        | Cookie clearing endpoint                       |
+| Route                | Type    | Access     | Description                               |
+| -------------------- | ------- | ---------- | ----------------------------------------- |
+| `/login`             | Static  | Public     | Login (username/email + TOTP)             |
+| `/register`          | Static  | Public     | Registration with email verification      |
+| `/forgot-password`   | Static  | Public     | Password reset via email                  |
+| `/dashboard`         | Dynamic | All roles  | KPIs, revenue chart, recent transactions  |
+| `/pos`               | Dynamic | All roles  | POS Terminal with draggable cart          |
+| `/inventory`         | Dynamic | All roles  | Product CRUD, brands, suppliers, stock    |
+| `/categories`        | Dynamic | Admin+     | Hierarchical category management          |
+| `/brands`            | Dynamic | Admin+     | Brand management                          |
+| `/transactions`      | Dynamic | All roles  | Transaction log with detail modals        |
+| `/orders`            | Dynamic | All roles  | Purchase Order management with delivery   |
+| `/buyers`            | Dynamic | All roles  | Buyer profiles with profile pictures      |
+| `/suppliers`         | Dynamic | All roles  | Supplier CRUD with TIN                    |
+| `/restocks`          | Dynamic | All roles  | Restock history with cost tracking        |
+| `/finance`           | Dynamic | Admin+     | Financial KPIs, cash flow, top products   |
+| `/audit-log`         | Dynamic | Admin+     | Audit trail with user filter              |
+| `/users`             | Dynamic | SUPERADMIN | User management                           |
+| `/settings`          | Dynamic | All roles  | Profile, password, TOTP setup             |
+| `/notifications`     | Dynamic | All roles  | Notification center                       |
+| `/support`           | Dynamic | All roles  | Support modal                             |
+| `/api/auth/*`        | Dynamic | Public     | Auth.js + register/verify/reset endpoints |
+| `/api/notifications` | Dynamic | All roles  | Notification CRUD                         |
+| `/api/clear-cookies` | Static  | Public     | Cookie clearing endpoint                  |
 
 ---
 
@@ -321,6 +337,7 @@ npm run lint     # ESLint
 ## Roadmap
 
 ### Completed
+
 - [x] Prisma schema (MySQL / Hostinger)
 - [x] Design system & UI (Tailwind CSS 4 + shadcn/ui)
 - [x] Authentication & session management (Auth.js v5)
@@ -352,6 +369,7 @@ npm run lint     # ESLint
 - [x] Profile pictures (Buyers, Users, Audit Logs)
 
 ### Planned
+
 - [ ] Mobile offline-capable version (React Native + IndexedDB)
 - [ ] SaaS capabilities with pricing tiers and subscription logic
 

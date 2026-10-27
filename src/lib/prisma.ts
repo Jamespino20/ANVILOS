@@ -15,7 +15,7 @@ const globalForPrisma = globalThis as unknown as {
 
 function createPrismaClient(): PrismaClient {
   const adapter = new PrismaPg({
-    connectionString: process.env.DATABASE_URL!,
+    connectionString: process.env.HELM_DATABASE_URL!,
   });
   return new PrismaClient({
     adapter,

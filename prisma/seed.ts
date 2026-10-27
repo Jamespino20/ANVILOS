@@ -8,14 +8,14 @@ Mock-data seed for HELM hackathon demo.
 Seeds suppliers, products, buyers, and original SaleWalkIn transactions
 so the RMA/warranty intake agent has receipts to reference.
 
-Run: DATABASE_URL=<neon> npx tsx prisma/seed.ts
+Run: HELM_DATABASE_URL=<neon> npx tsx prisma/seed.ts
 */
 
 import { PrismaClient } from "@prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
 const adapter = new PrismaPg({
-  connectionString: process.env.DATABASE_URL!,
+  connectionString: process.env.HELM_DATABASE_URL!,
 });
 const prisma = new PrismaClient({ adapter });
 
@@ -51,8 +51,8 @@ const PRODUCTS = [
     productName: "Claw Hammer 16oz",
     category: "Tools",
     supplierName: "Ace Hardware Supply",
-    unitPrice: 180.00,
-    sellingPrice: 349.00,
+    unitPrice: 180.0,
+    sellingPrice: 349.0,
     quantity: 45,
     minThreshold: 10,
   },
@@ -60,8 +60,8 @@ const PRODUCTS = [
     productName: "Philips Screwdriver Set",
     category: "Tools",
     supplierName: "Ace Hardware Supply",
-    unitPrice: 120.00,
-    sellingPrice: 249.00,
+    unitPrice: 120.0,
+    sellingPrice: 249.0,
     quantity: 30,
     minThreshold: 5,
   },
@@ -69,8 +69,8 @@ const PRODUCTS = [
     productName: "PVC Pipe 1/2in x 10ft",
     category: "Plumbing",
     supplierName: "Builders Depot",
-    unitPrice: 95.00,
-    sellingPrice: 180.00,
+    unitPrice: 95.0,
+    sellingPrice: 180.0,
     quantity: 100,
     minThreshold: 20,
   },
@@ -78,8 +78,8 @@ const PRODUCTS = [
     productName: "Electrical Tape Roll",
     category: "Electrical",
     supplierName: "Ace Hardware Supply",
-    unitPrice: 40.00,
-    sellingPrice: 85.00,
+    unitPrice: 40.0,
+    sellingPrice: 85.0,
     quantity: 120,
     minThreshold: 30,
   },
@@ -87,8 +87,8 @@ const PRODUCTS = [
     productName: "Paint Brush 2in",
     category: "Paint",
     supplierName: "Builders Depot",
-    unitPrice: 75.00,
-    sellingPrice: 150.00,
+    unitPrice: 75.0,
+    sellingPrice: 150.0,
     quantity: 60,
     minThreshold: 15,
   },
@@ -96,8 +96,8 @@ const PRODUCTS = [
     productName: "Door Knob Brass",
     category: "Hardware",
     supplierName: "Ace Hardware Supply",
-    unitPrice: 420.00,
-    sellingPrice: 850.00,
+    unitPrice: 420.0,
+    sellingPrice: 850.0,
     quantity: 25,
     minThreshold: 5,
   },
@@ -105,8 +105,8 @@ const PRODUCTS = [
     productName: "Water Faucet Chrome",
     category: "Plumbing",
     supplierName: "Builders Depot",
-    unitPrice: 650.00,
-    sellingPrice: 1200.00,
+    unitPrice: 650.0,
+    sellingPrice: 1200.0,
     quantity: 18,
     minThreshold: 5,
   },
@@ -114,8 +114,8 @@ const PRODUCTS = [
     productName: "Circuit Breaker 20A",
     category: "Electrical",
     supplierName: "Metro Electrical",
-    unitPrice: 320.00,
-    sellingPrice: 650.00,
+    unitPrice: 320.0,
+    sellingPrice: 650.0,
     quantity: 40,
     minThreshold: 10,
   },
@@ -129,7 +129,7 @@ const BUYERS = [
     address: "123 Mabini St, Manila",
     creditBalance: 0,
     totalOrders: 3,
-    totalSpent: 5200.00,
+    totalSpent: 5200.0,
   },
   {
     name: "Maria Santos",
@@ -138,7 +138,7 @@ const BUYERS = [
     address: "456 Rizal Ave, Quezon City",
     creditBalance: 0,
     totalOrders: 5,
-    totalSpent: 8900.00,
+    totalSpent: 8900.0,
   },
 ];
 
@@ -147,28 +147,26 @@ const ORIGINAL_SALES = [
   {
     receiptNumber: 1001,
     buyerName: "Juan Dela Cruz",
-    grandTotal: 698.00,
-    items: [
-      { productName: "Claw Hammer 16oz", quantity: 2, unitPrice: 349.00 },
-    ],
+    grandTotal: 698.0,
+    items: [{ productName: "Claw Hammer 16oz", quantity: 2, unitPrice: 349.0 }],
   },
   {
     receiptNumber: 1002,
     buyerName: "Maria Santos",
-    grandTotal: 2050.00,
+    grandTotal: 2050.0,
     items: [
-      { productName: "Water Faucet Chrome", quantity: 1, unitPrice: 1200.00 },
-      { productName: "PVC Pipe 1/2in x 10ft", quantity: 3, unitPrice: 180.00 },
-      { productName: "Electrical Tape Roll", quantity: 2, unitPrice: 85.00 },
+      { productName: "Water Faucet Chrome", quantity: 1, unitPrice: 1200.0 },
+      { productName: "PVC Pipe 1/2in x 10ft", quantity: 3, unitPrice: 180.0 },
+      { productName: "Electrical Tape Roll", quantity: 2, unitPrice: 85.0 },
     ],
   },
   {
     receiptNumber: 1003,
     buyerName: "Juan Dela Cruz",
-    grandTotal: 1000.00,
+    grandTotal: 1000.0,
     items: [
-      { productName: "Door Knob Brass", quantity: 1, unitPrice: 850.00 },
-      { productName: "Paint Brush 2in", quantity: 1, unitPrice: 150.00 },
+      { productName: "Door Knob Brass", quantity: 1, unitPrice: 850.0 },
+      { productName: "Paint Brush 2in", quantity: 1, unitPrice: 150.0 },
     ],
   },
 ];
@@ -177,7 +175,8 @@ async function main() {
   console.log("🌱 Seeding HELM mock data (Neon PostgreSQL)...");
 
   // Create users (STAFF role for agent + demo user for hackathon demo)
-  const demoHash = "$2b$10$pboOFc87maQDs9WjerwPj.ox3uPNwpQAYUyBIYuYBFUHPc13fTvu2";
+  const demoHash =
+    "$2b$10$pboOFc87maQDs9WjerwPj.ox3uPNwpQAYUyBIYuYBFUHPc13fTvu2";
   const users = [
     {
       sellerName: "Maria Santos",
