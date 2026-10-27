@@ -43,9 +43,9 @@ import { TableSkeleton } from "@/components/ui/skeleton";
 import { ExportDialog } from "@/components/export-dialog";
 import { downloadReceiptPdf } from "@/lib/receipt";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
+import { useToast } from "@/components/ui/use-toast";
 
 import type { Transaction, TransactionItem, Product } from "@prisma/client";
-import { toast } from "sonner";
 
 type TxnWithItems = Transaction & { items: TransactionItem[] };
 
@@ -80,6 +80,7 @@ function statusBadge(status: string) {
 
 export default function TransactionsPage() {
   const { data: session } = useSession();
+  const { toast } = useToast();
   const isAdmin = ["SUPERADMIN", "ADMIN"].includes((session?.user as any)?.role);
   const [transactions, setTransactions] = useState<TxnWithItems[]>([]);
   const [loading, setLoading] = useState(true);

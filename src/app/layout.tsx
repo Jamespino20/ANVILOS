@@ -40,6 +40,7 @@ export const metadata: Metadata = {
 };
 
 import { Providers } from "@/components/providers";
+import { ToastProvider, Toaster } from "@/components/ui/sonner";
 
 export default function RootLayout({
   children,
@@ -69,7 +70,10 @@ export default function RootLayout({
         className={`${jetbrainsMono.variable} antialiased`}
         style={{ overflowX: "clip" }}
       >
-        <Providers>{children}</Providers>
+        <ToastProvider>
+          <Providers>{children}</Providers>
+        </ToastProvider>
+        <Toaster position="top-right" />
       </body>
     </html>
   );
