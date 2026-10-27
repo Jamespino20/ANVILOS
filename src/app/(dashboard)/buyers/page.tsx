@@ -76,6 +76,7 @@ export default function BuyersPage() {
   const [expandedReceipt, setExpandedReceipt] = useState<number | null>(null);
   const [page, setPage] = useState(1);
   const [showEditBuyer, setShowEditBuyer] = useState(false);
+  const [editName, setEditName] = useState("");
   const [editAddress, setEditAddress] = useState("");
   const [editContact, setEditContact] = useState("");
   const [editEmail, setEditEmail] = useState("");
@@ -115,6 +116,7 @@ export default function BuyersPage() {
       const data = await getBuyerTransactions(name);
       setHistory(data as TxnWithItems[]);
       if (data.length > 0) {
+        setEditName(data[0].buyerName);
         setEditAddress(data[0].buyerAddress || "");
         setEditContact(data[0].buyerContact || "");
         setEditEmail((data[0] as any).buyer?.email || "");
@@ -555,6 +557,17 @@ export default function BuyersPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                    Buyer Name *
+                  </label>
+                  <input
+                    value={editName}
+                    onChange={(e) => setEditName(e.target.value)}
+                    placeholder="Enter buyer name"
+                    className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm text-[#0e212c] focus:outline-none focus:border-[#fd761a]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
                     Address
                   </label>
                   <input
@@ -610,6 +623,7 @@ export default function BuyersPage() {
                       try {
                         await callAction(
                           updateBuyerInfo(selectedBuyer!, {
+                            buyerName: editName,
                             buyerAddress: editAddress,
                             buyerContact: editContact,
                             buyerEmail: editEmail,
@@ -620,10 +634,12 @@ export default function BuyersPage() {
                         setHistory((prev) =>
                           prev.map((t) => ({
                             ...t,
+                            buyerName: editName,
                             buyerAddress: editAddress,
                             buyerContact: editContact,
                           })),
                         );
+                        setSelectedBuyer(editName);
                         setShowEditBuyer(false);
                         toast.success("Buyer info updated successfully");
                       } catch (e) {

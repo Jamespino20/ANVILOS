@@ -172,6 +172,7 @@ export async function createBuyer(data: {
 export async function updateBuyerInfo(
   buyerName: string,
   data: {
+    buyerName?: string;
     buyerAddress?: string;
     buyerContact?: string;
     buyerEmail?: string;
@@ -183,6 +184,18 @@ export async function updateBuyerInfo(
   await requireAdmin();
   const session = await auth();
   if (!session?.user?.email) throw new Error("Unauthorized");
+  
+  // If renaming buyer, update all related transactions too
+  if (data.buyerName && data.buyerName !== buyerName) {
+    const existing = await prisma.buyer.findFirst({ where: { name: data.buyerName } });
+    if (existing) throw new Error("A buyer with this name already exists.");
+    
+    await prisma.transaction.updateMany({
+      where: { buyerName },
+      data: { buyerName: data.buyerName },
+    });
+  }
+  
   const txns = await prisma.transaction.updateMany({
     where: { buyerName },
     data: {
@@ -201,6 +214,7 @@ export async function updateBuyerInfo(
     await prisma.buyer.update({
       where: { id: buyer.id },
       data: {
+        ...(data.buyerName !== undefined && { name: data.buyerName }),
         ...(data.buyerAddress !== undefined && { address: data.buyerAddress }),
         ...(data.buyerContact !== undefined && { phone: data.buyerContact }),
         ...(data.buyerEmail !== undefined && { email: data.buyerEmail }),
@@ -211,8 +225,8 @@ export async function updateBuyerInfo(
   }
   await logAudit(
     "Buyers",
-    "Update Buyer Info",
-    `${buyerName}: address/contact/email/tin/image updated`,
+    data.buyerName ? "Rename Buyer" : "Update Buyer Info",
+    `${buyerName}: ${data.buyerName ? `renamed to ${data.buyerName}; ` : ""}${data.buyerAddress ? `address; ` : ""}${data.buyerContact ? `contact; ` : ""}${data.tin ? `tin` : ""}`,
   );
   revalidatePath("/buyers");
   revalidateTag("buyers", "default");
