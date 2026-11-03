@@ -1530,10 +1530,25 @@ export function POSClient({
               </p>
             )}
 
+            {(cart.length === 0 || !buyerName) && !checkingOut && (
+              <p className="text-[11px] text-[#94a3b8]">
+                {cart.length === 0
+                  ? "Add items from the catalog to enable checkout."
+                  : "Enter buyer name to enable checkout."}
+              </p>
+            )}
             <div className="flex gap-2">
               <button
                 onClick={handleCheckout}
-                title="Process the transaction"
+                title={
+                  checkingOut
+                    ? "Processing…"
+                    : cart.length === 0
+                      ? "Add items to cart first"
+                      : !buyerName
+                        ? "Enter buyer name first"
+                        : "Process the transaction"
+                }
                 disabled={cart.length === 0 || !buyerName || checkingOut}
                 className="flex-1 py-3.5 bg-gradient-to-r from-[#fd761a] to-[#e56600] text-white rounded-xl font-black text-xs uppercase tracking-widest shadow-lg shadow-[#fd761a]/20 active:scale-95 disabled:opacity-50 transition-all flex items-center justify-center gap-2"
               >

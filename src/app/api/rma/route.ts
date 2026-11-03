@@ -26,6 +26,23 @@ export async function POST(req: NextRequest) {
 
   try {
     const body = await req.json();
+    const idempotencyKey =
+      req.headers.get("x-idempotency-key") || body.idempotencyKey || null;
+    if (idempotencyKey) {
+      const existing = await prisma.transaction.findUnique({
+        where: { idempotencyKey },
+        include: { items: true },
+      });
+      if (existing) {
+        return NextResponse.json({
+          status: "created",
+          receiptNumber: existing.receiptNumber,
+          transactionId: existing.id,
+          buyerId: existing.buyerId,
+          deduped: true,
+        });
+      }
+    }
     const {
       buyerName,
       buyerAddress,
@@ -100,10 +117,11 @@ export async function POST(req: NextRequest) {
       });
     }
 
-    // Create transaction + items
+    // Create transaction + items (idempotent when key supplied)
     const transaction = await prisma.transaction.create({
       data: {
         receiptNumber,
+        idempotencyKey,
         buyerName,
         buyerAddress: buyerAddress || "",
         buyerContact: buyerContact || "",

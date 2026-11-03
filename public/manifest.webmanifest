@@ -1,0 +1,13 @@
+{
+  "name": "HELM — CWL Hardware POS",
+  "short_name": "HELM POS",
+  "description": "Hardware POS, inventory, and supplier management (capstone offline-ready slice).",
+  "start_url": "/pos",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e212c",
+  "theme_color": "#0e212c",
+  "icons": [
+    { "src": "/favicon.ico", "sizes": "48x48", "type": "image/x-icon" }
+  ]
+}

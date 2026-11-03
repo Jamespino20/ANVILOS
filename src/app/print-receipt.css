@@ -1,0 +1,14 @@
+/* 80mm thermal receipt print CSS (capstone demo slice).
+ * Use with window.print() from the receipt preview. Screen stays as-is; print collapses to receipt.
+ */
+@media print {
+  body * { visibility: hidden; }
+  #helm-receipt-80mm, #helm-receipt-80mm * { visibility: visible; }
+  #helm-receipt-80mm {
+    position: absolute; left: 0; top: 0; width: 80mm;
+    font-family: "Courier New", Courier, monospace;
+    font-size: 11px; line-height: 1.35; color: #000;
+  }
+  #helm-receipt-80mm .no-print { display: none !important; }
+  @page { size: 80mm auto; margin: 0; }
+}

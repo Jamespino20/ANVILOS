@@ -236,6 +236,7 @@ model Transaction {
   additionalChargeValue  Decimal?          @db.Decimal(10, 2) @map("ADDITIONAL_CHARGE_VALUE")
   additionalChargeDesc   String?           @db.VarChar(255) @map("ADDITIONAL_CHARGE_DESC")
   buyerId                Int?              @map("BUYER_ID")
+  idempotencyKey         String?           @unique @map("IDEMPOTENCY_KEY")
   createdAt              DateTime?         @map("CREATED_AT")
   updatedAt              DateTime          @default(now()) @updatedAt @map("UPDATED_AT")
 
