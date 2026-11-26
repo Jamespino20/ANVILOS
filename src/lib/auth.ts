@@ -78,8 +78,15 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             email: user.email,
             username: user.username,
             role: user.role,
+            // Proof this session completed 2FA (vs. password-only).
+            // Non-TOTP accounts get false — no second factor exists.
+            totpVerified: user.totpEnabled ? true : false,
           };
         } catch (error) {
+          // CredentialsSignin subclasses (e.g. TotpRequired) MUST propagate:
+          // swallowing them turns "enter your authenticator code" into a
+          // permanent "Invalid username or password" — a 2FA lockout.
+          if (error instanceof CredentialsSignin) throw error;
           console.error("Database error during authorize:", error);
           return null;
         }
@@ -96,6 +103,9 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
           token.username = (user as any).username;
           token.sellerId = Number(user.id);
           token.role = (user as any).role || "STAFF";
+          if ((user as any).totpVerified !== undefined) {
+            (token as any).totpVerified = (user as any).totpVerified;
+          }
         }
         if (trigger === "update" && session) {
           if (session.name) token.name = session.name;
@@ -121,6 +131,8 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             (session.user as any).role =
               u?.role ?? (token.role as string) ?? "STAFF";
             (session.user as any).totpEnabled = u?.totpEnabled ?? false;
+            (session.user as any).totpVerified =
+              (token as any).totpVerified ?? false;
           } catch {
             (session.user as any).imageUrl = null;
             (session.user as any).role = token.role ?? "STAFF";

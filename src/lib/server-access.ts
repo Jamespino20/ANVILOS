@@ -77,7 +77,13 @@ export async function requireAbility(
     },
     action,
     resource,
-    ctx,
+    {
+      ...ctx,
+      // Proof this session completed 2FA (set at authorize time).
+      // Falls back to caller-supplied ctx on old sessions.
+      totpVerified:
+        ctx.totpVerified ?? (session.user as any)?.totpVerified ?? false,
+    },
   );
   if (!decision.allow) throw new Error(`Forbidden: ${decision.reason}`);
   return session;

@@ -82,7 +82,7 @@ export default function SettingsPage() {
       (session?.user as any)?.email ||
       (session?.user as any)?.username ||
       "user";
-    const otpauth = `otpauth://totp/CWL%20Hardware:${encodeURIComponent(account)}?secret=${totpSecret}&issuer=CWL%20Hardware`;
+    const otpauth = `otpauth://totp/${encodeURIComponent("CWL Hardware")}:${encodeURIComponent(account)}?secret=${totpSecret}&issuer=${encodeURIComponent("CWL Hardware")}`;
     QRCode.toDataURL(otpauth, {
       width: 200,
       margin: 2,
