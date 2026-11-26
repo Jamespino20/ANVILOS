@@ -17,6 +17,10 @@ class TotpRequired extends CredentialsSignin {
   code = "TOTP_REQUIRED";
 }
 
+class RateLimited extends CredentialsSignin {
+  code = "RATE_LIMITED";
+}
+
 export const { handlers, signIn, signOut, auth } = NextAuth({
   debug: process.env.NODE_ENV === "development",
   secret: process.env.AUTH_SECRET,
@@ -83,10 +87,12 @@ export const { handlers, signIn, signOut, auth } = NextAuth({
             totpVerified: user.totpEnabled ? true : false,
           };
         } catch (error) {
-          // CredentialsSignin subclasses (e.g. TotpRequired) MUST propagate:
-          // swallowing them turns "enter your authenticator code" into a
-          // permanent "Invalid username or password" — a 2FA lockout.
+          // Auth failures with their own codes MUST propagate so the
+          // client can tell "enter your authenticator code" / "slow down"
+          // apart from "wrong password". Swallowing them here was the 2FA
+          // lockout (TotpRequired never reached the login page).
           if (error instanceof CredentialsSignin) throw error;
+          if (error instanceof RateLimitError) throw new RateLimited();
           console.error("Database error during authorize:", error);
           return null;
         }

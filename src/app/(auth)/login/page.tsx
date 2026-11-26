@@ -53,6 +53,12 @@ export default function LoginPage() {
       return;
     }
 
+    if (result.error === "RATE_LIMITED") {
+      setError("Too many attempts. Please try again later.");
+      setLoading(false);
+      return;
+    }
+
     setError("Invalid username or password");
     setLoading(false);
   }
@@ -69,7 +75,11 @@ export default function LoginPage() {
     });
 
     if (result?.error) {
-      setError("Invalid authenticator code");
+      setError(
+        result.error === "RATE_LIMITED"
+          ? "Too many attempts. Please try again later."
+          : "Invalid authenticator code",
+      );
       setLoading(false);
       return;
     }
