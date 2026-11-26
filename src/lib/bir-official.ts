@@ -13,9 +13,9 @@ import { normalizeTin } from "./bir";
 
 const TEMPLATE_URL = "/2307%20Jan%202018%20ENCS%20v3.pdf";
 
-// 2307 Part III blank-row capacity on the printed sheet
+// 2307 Part III blank-row capacity on the printed sheet (measured)
 const EXPANDED_CAP = 13;
-const BUSINESS_CAP = 10;
+const BUSINESS_CAP = 13;
 
 const money = (v: number | string | null | undefined) =>
   Number(v || 0).toLocaleString("en-PH", {
@@ -97,24 +97,26 @@ export async function downloadOfficial2307(form: BirPdfForm) {
     }
   }
 
-  // ── 1 For the Period (MM/DD/YYYY) ──
-  text(mdY(form.periodStart), 0.163, 0.0815, 10);
-  text(mdY(form.periodEnd), 0.623, 0.0815, 10);
+  // ── 1 For the Period (MM/DD/YYYY) — measured label row fy 0.1241 ──
+  text(mdY(form.periodStart), 0.25, 0.1241, 10);
+  text(mdY(form.periodEnd), 0.653, 0.1241, 10);
 
-  // ── Part I / Part II blocks ──
-  tinDigits(form.payeeTin, 0.1185);
-  text(trunc(form.payeeName || "", 90), 0.04, 0.1485, 10);
-  text(trunc(form.payeeAddress || "", 90), 0.04, 0.1785, 10);
-  if (form.payeeZip) text(trunc(form.payeeZip, 12), 0.835, 0.1785, 10);
+  // ── Part I / Part II blocks (value rows sit below their labels) ──
+  tinDigits(form.payeeTin, 0.1567);
+  text(trunc(form.payeeName || "", 90), 0.04, 0.19, 10);
+  text(trunc(form.payeeAddress || "", 90), 0.04, 0.22, 10);
+  if (form.payeeZip) text(trunc(form.payeeZip, 12), 0.835, 0.22, 10);
   if (form.payeeForeignAddress)
-    text(trunc(form.payeeForeignAddress, 90), 0.04, 0.2085, 10);
+    text(trunc(form.payeeForeignAddress, 90), 0.04, 0.251, 10);
 
-  tinDigits(form.payorTin, 0.2415);
-  text(trunc(form.payorName || "", 90), 0.04, 0.2685, 10);
-  text(trunc(form.payorAddress || "", 90), 0.04, 0.2985, 10);
-  if (form.payorZip) text(trunc(form.payorZip, 12), 0.835, 0.2935, 10);
+  tinDigits(form.payorTin, 0.2804);
+  text(trunc(form.payorName || "", 90), 0.04, 0.313, 10);
+  text(trunc(form.payorAddress || "", 90), 0.04, 0.343, 10);
+  if (form.payorZip) text(trunc(form.payorZip, 12), 0.835, 0.343, 10);
 
   // ── Part III rows ──
+  // Column geometry measured from the official sheet: nature starts 0.025,
+  // ATC 0.25, month right-edges 0.415 / 0.535 / 0.705, total 0.825, W/Held 0.96.
   const lines = form.lines || [];
   const drawSection = (
     rows: BirPdfLine[],
@@ -122,7 +124,7 @@ export async function downloadOfficial2307(form: BirPdfForm) {
     cap: number,
     totalY: number,
   ) => {
-    const step = 0.0173;
+    const step = 0.0118;
     let t1 = 0;
     let t2 = 0;
     let t3 = 0;
@@ -137,55 +139,45 @@ export async function downloadOfficial2307(form: BirPdfForm) {
       t3 += m3;
       tw += wh;
     });
+    const overflow = rows.length - Math.min(rows.length, cap);
     rows.slice(0, cap).forEach((ln, i) => {
       const fy = y0 + i * step;
       const m1 = Number(ln.month1 || 0);
       const m2 = Number(ln.month2 || 0);
       const m3 = Number(ln.month3 || 0);
       const wh = Number(ln.taxWithheld || 0);
-      text(trunc(ln.description, 30), 0.025, fy, 7.5);
-      text(String(ln.atcCode || ""), 0.252, fy, 7.5);
-      rtext(money(m1), 0.445, fy, 8.5);
-      rtext(money(m2), 0.595, fy, 8.5);
-      rtext(money(m3), 0.73, fy, 8.5);
-      rtext(money(m1 + m2 + m3), 0.825, fy, 8.5);
-      rtext(money(wh), 0.972, fy, 8.5);
+      text(trunc(ln.description, 30), 0.025, fy, 7);
+      text(String(ln.atcCode || ""), 0.25, fy, 7);
+      rtext(money(m1), 0.415, fy, 7.5);
+      rtext(money(m2), 0.535, fy, 7.5);
+      rtext(money(m3), 0.705, fy, 7.5);
+      rtext(money(m1 + m2 + m3), 0.825, fy, 7.5);
+      rtext(money(wh), 0.96, fy, 7.5);
     });
-    rtext(money(t1), 0.445, totalY, 8.5);
-    rtext(money(t2), 0.595, totalY, 8.5);
-    rtext(money(t3), 0.73, totalY, 8.5);
-    rtext(money(t1 + t2 + t3), 0.825, totalY, 8.5);
-    rtext(money(tw), 0.972, totalY, 8.5);
-    return rows.length - Math.min(rows.length, cap);
+    text(overflow > 0 ? `Total (+${overflow} more in HELM)` : "Total", 0.0327, totalY, 7.5);
+    rtext(money(t1), 0.415, totalY, 7.5);
+    rtext(money(t2), 0.535, totalY, 7.5);
+    rtext(money(t3), 0.705, totalY, 7.5);
+    rtext(money(t1 + t2 + t3), 0.825, totalY, 7.5);
+    rtext(money(tw), 0.96, totalY, 7.5);
   };
 
-  const overflowExp = drawSection(
+  drawSection(
     lines.filter((x) => (x.section || "EXPANDED") === "EXPANDED"),
-    0.3665,
+    0.3985,
     EXPANDED_CAP,
-    0.5925,
+    0.5461,
   );
-  const overflowBiz = drawSection(
+  drawSection(
     lines.filter((x) => x.section === "BUSINESS"),
-    0.6295,
+    0.5796,
     BUSINESS_CAP,
-    0.8005,
+    0.7272,
   );
 
   // ── Signatory printed names above the signature lines ──
-  if (form.payorName) text(trunc(form.payorName, 60), 0.04, 0.868, 10);
-  if (form.payeeName) text(trunc(form.payeeName, 60), 0.04, 0.9405, 10);
-
-  // Overflow footnote (rare — sheet holds 13 + 10 rows)
-  const overflow = overflowExp + overflowBiz;
-  if (overflow > 0) {
-    text(
-      `+${overflow} line(s) in HELM record #${form.id} beyond printed rows; totals above include all lines.`,
-      0.04,
-      0.8085,
-      7,
-    );
-  }
+  if (form.payorName) text(trunc(form.payorName, 60), 0.04, 0.8215, 10);
+  if (form.payeeName) text(trunc(form.payeeName, 60), 0.04, 0.9045, 10);
 
   const out = await doc.save();
   const blob = new Blob([out as unknown as BlobPart], { type: "application/pdf" });
