@@ -1,8 +1,8 @@
 /**
  * @fileoverview BIR Form 2307 facsimile PDF — Certificate of Creditable Tax
- * Withheld at Source, January 2018 (ENCS). Field order, numbering, and
- * perjury text follow the official template
- * (public/2307 Jan 2018 ENCS v3.pdf, bir-cdn.bir.gov.ph).
+ * Withheld at Source, January 2018 (ENCS). Field order, numbering, column
+ * geometry, and perjury text follow the official template
+ * (public/2307 Jan 2018 ENCS v3.pdf).
  * System copy for review — verify against the official form before filing.
  */
 
@@ -56,25 +56,21 @@ const mdY = (d: string | Date) => {
   return `${p(x.getMonth() + 1)}/${p(x.getDate())}/${x.getFullYear()}`;
 };
 
-const lineTotal = (l: BirPdfLine) =>
-  Number(l.month1 || 0) + Number(l.month2 || 0) + Number(l.month3 || 0);
-
 export function downloadBirFormPdf(form: BirPdfForm) {
   const doc = new jsPDF({ unit: "mm", format: "a4" });
   const pw = 210;
   const l = 12;
   const r = pw - 12;
-  const W = () => {
-    doc.addPage();
-    y = 14;
-  };
   let y = 12;
 
   const need = (h: number) => {
-    if (y + h > 285) W();
+    if (y + h > 280) {
+      doc.addPage();
+      y = 14;
+    }
   };
   const band = (t: string) => {
-    need(8);
+    need(9);
     doc.setFillColor(14, 33, 44);
     doc.setTextColor(255);
     doc.setFont("courier", "bold");
@@ -99,11 +95,21 @@ export function downloadBirFormPdf(form: BirPdfForm) {
     doc.text(wrapped, l, y);
     y += wrapped.length * 4.2 + 1.5;
   };
-  const field = (t: string, v: string, no?: string) => {
+  /** Numbered official field: "2  Taxpayer Identification Number (TIN)" then value below. */
+  const nfield = (no: string, t: string, v: string) => {
     doc.setFont("courier", "bold");
     doc.setFontSize(8);
     doc.setTextColor(100);
-    doc.text(no ? `${no}  ${t}` : t, l, y);
+    doc.text(`${no}  ${t}`, l, y);
+    y += 4;
+    val(v);
+  };
+  /** Unnumbered summary field. */
+  const sfield = (t: string, v: string) => {
+    doc.setFont("courier", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(100);
+    doc.text(t, l, y);
     y += 4;
     val(v);
   };
@@ -130,7 +136,6 @@ export function downloadBirFormPdf(form: BirPdfForm) {
   doc.setTextColor(100);
   doc.text("2307 01/18ENCS", r, y + 12, { align: "right" });
   y += 17;
-  doc.setFontSize(7);
   doc.text(
     'Fill in all applicable spaces. Mark all appropriate boxes with an "X".',
     l,
@@ -152,54 +157,51 @@ export function downloadBirFormPdf(form: BirPdfForm) {
 
   // ── Part I ──
   band("Part I – Payee Information");
-  field(
-    "2",
-    "Taxpayer Identification Number (TIN)",
-    formatTin(form.payeeTin || undefined) || "",
-  );
-  field("3", "Payee's Name (Last, First, Middle for Individual OR Registered Name for Non-Individual)", form.payeeName || "");
-  field("4", "Registered Address", form.payeeAddress || "");
-  field("4A", "ZIP Code", form.payeeZip || "");
-  field("5", "Foreign Address, if applicable", form.payeeForeignAddress || "");
+  nfield("2", "Taxpayer Identification Number (TIN)", formatTin(form.payeeTin || undefined) || "");
+  nfield("3", "Payee's Name (Last, First, Middle for Individual OR Registered Name for Non-Individual)", form.payeeName || "");
+  nfield("4", "Registered Address", form.payeeAddress || "");
+  nfield("4A", "ZIP Code", form.payeeZip || "");
+  nfield("5", "Foreign Address, if applicable", form.payeeForeignAddress || "");
 
   // ── Part II ──
   band("Part II – Payor Information");
-  field(
-    "6",
-    "Taxpayer Identification Number (TIN)",
-    formatTin(form.payorTin || undefined) || "",
-  );
-  field("7", "Payor's Name (Last, First, Middle for Individual OR Registered Name for Non-Individual)", form.payorName || "");
-  field("8", "Registered Address", form.payorAddress || "");
-  field("8A", "ZIP Code", form.payorZip || "");
+  nfield("6", "Taxpayer Identification Number (TIN)", formatTin(form.payorTin || undefined) || "");
+  nfield("7", "Payor's Name (Last, First, Middle for Individual OR Registered Name for Non-Individual)", form.payorName || "");
+  nfield("8", "Registered Address", form.payorAddress || "");
+  nfield("8A", "ZIP Code", form.payorZip || "");
 
   // ── Part III tables ──
   const sectionTable = (title: string, rows: BirPdfLine[]) => {
+    need(24 + rows.length * 5);
     band(title);
-    const c = [l, l + 72, l + 88, l + 112, l + 136, l + 160];
+    if (rows.length === 0) {
+      doc.setFont("courier", "normal");
+      doc.setFontSize(8.5);
+      doc.setTextColor(140);
+      doc.text("— no entries in this section —", l, y);
+      y += 7;
+      return;
+    }
+    // 7 columns across 186mm: nature 68 / atc 20 / m1 19 / m2 19 / m3 19 / total 21 / wh 20
+    const c = [l, l + 68, l + 88, l + 107, l + 126, l + 145, l + 166];
     doc.setFont("courier", "bold");
-    doc.setFontSize(6.5);
+    doc.setFontSize(7);
     doc.setTextColor(100);
     doc.text("Income Payments", c[0], y);
     doc.text("ATC", c[1], y);
     doc.text("1st Mo.", c[2], y, { align: "right" });
     doc.text("2nd Mo.", c[3], y, { align: "right" });
     doc.text("3rd Mo.", c[4], y, { align: "right" });
-    y += 3.2;
-    doc.text("Total", c[2], y, { align: "right" });
-    doc.text("Tax W/Held", c[5], y, { align: "right" });
-    y += 4;
+    doc.text("Total", c[5], y, { align: "right" });
+    doc.text("Tax W/Held", c[6], y, { align: "right" });
+    y += 4.5;
     doc.setFont("courier", "normal");
-    doc.setFontSize(8.5);
+    doc.setFontSize(8);
     doc.setTextColor(0);
     let t1 = 0;
     let t2 = 0;
     let t3 = 0;
     let tw = 0;
-    if (rows.length === 0) {
-      doc.text("— no lines in this section —", l, y);
-      y += 5;
-    }
     for (const ln of rows) {
       need(6);
       const m1 = Number(ln.month1 || 0);
@@ -210,18 +212,19 @@ export function downloadBirFormPdf(form: BirPdfForm) {
       t2 += m2;
       t3 += m3;
       tw += wh;
+      // ~40 chars at 8pt courier fits the 68mm nature column
       const desc =
-        ln.description.length > 42
-          ? ln.description.slice(0, 42) + "…"
+        ln.description.length > 40
+          ? ln.description.slice(0, 40) + "…"
           : ln.description;
       doc.text(desc, c[0], y);
       doc.text(String(ln.atcCode || "—"), c[1], y);
       doc.text(money(m1), c[2], y, { align: "right" });
       doc.text(money(m2), c[3], y, { align: "right" });
       doc.text(money(m3), c[4], y, { align: "right" });
-      doc.text(money(m1 + m2 + m3), c[2], y + 3.4, { align: "right" });
-      doc.text(money(wh), c[5], y, { align: "right" });
-      y += 8;
+      doc.text(money(m1 + m2 + m3), c[5], y, { align: "right" });
+      doc.text(money(wh), c[6], y, { align: "right" });
+      y += 5;
     }
     need(6);
     doc.setFont("courier", "bold");
@@ -229,9 +232,9 @@ export function downloadBirFormPdf(form: BirPdfForm) {
     doc.text(money(t1), c[2], y, { align: "right" });
     doc.text(money(t2), c[3], y, { align: "right" });
     doc.text(money(t3), c[4], y, { align: "right" });
-    doc.text(money(t1 + t2 + t3), c[2], y + 3.4, { align: "right" });
-    doc.text(money(tw), c[5], y, { align: "right" });
-    y += 9;
+    doc.text(money(t1 + t2 + t3), c[5], y, { align: "right" });
+    doc.text(money(tw), c[6], y, { align: "right" });
+    y += 8;
   };
 
   const lines = form.lines || [];
@@ -244,17 +247,18 @@ export function downloadBirFormPdf(form: BirPdfForm) {
     lines.filter((x) => x.section === "BUSINESS"),
   );
 
-  // ── Summary ──
+  // ── Summary (HELM filing record, kept separate from the official face) ──
   band("Filing Summary (HELM)");
-  field("Gross Sales", money(form.grossSales));
-  field("VAT Payable", money(form.vatPayable));
-  field("Tax Due", money(form.taxDue));
-  if (form.remarks) field("Reviewer Remarks", form.remarks);
-  field("Prepared By", form.preparedBy?.sellerName || "—");
-  field("Reviewed By", form.reviewedBy?.sellerName || "—");
-  field("Status", form.status);
+  sfield("Gross Sales", money(form.grossSales));
+  sfield("VAT Payable", money(form.vatPayable));
+  sfield("Tax Due", money(form.taxDue));
+  if (form.remarks) sfield("Reviewer Remarks", form.remarks);
+  sfield("Prepared By", form.preparedBy?.sellerName || "—");
+  sfield("Reviewed By", form.reviewedBy?.sellerName || "—");
+  sfield("Status", form.status);
 
-  // ── Perjury (official text) ──
+  // ── Perjury (official text, kept on one page with signatures) ──
+  need(110);
   band("Declaration");
   doc.setFont("courier", "normal");
   doc.setFontSize(8);
@@ -266,12 +270,11 @@ export function downloadBirFormPdf(form: BirPdfForm) {
     "authority thereof. Further, we give our consent to the processing of our information as contemplated " +
     "under the *Data Privacy Act of 2012 (R.A. No. 10173) for legitimate and lawful purposes.";
   const wrapped = doc.splitTextToSize(decl, r - l);
-  need(wrapped.length * 3.6 + 4);
   doc.text(wrapped, l, y);
   y += wrapped.length * 3.6 + 8;
 
   const sigBlock = (who: string) => {
-    need(30);
+    need(34);
     doc.setFontSize(9);
     doc.setTextColor(0);
     doc.text(who, l, y);
