@@ -18,8 +18,10 @@ export function BirFormDetail({
   onClose: () => void;
 }) {
   const lines = form.lines || [];
-  const totAmt = lines.reduce((s, l) => s + Number(l.amount || 0), 0);
-  const totWh = lines.reduce((s, l) => s + Number(l.taxWithheld || 0), 0);
+  const msum = (k: "month1" | "month2" | "month3") =>
+    lines.reduce((s, l: any) => s + Number(l[k] || 0), 0);
+  const totAmt = msum("month1") + msum("month2") + msum("month3");
+  const totWh = lines.reduce((s, l: any) => s + Number(l.taxWithheld || 0), 0);
 
   return (
     <div
@@ -68,6 +70,14 @@ export function BirFormDetail({
                 {formatTin(form.payeeTin || undefined) || "—"}
               </p>
               <p className="text-[#64748b] mt-0.5">{form.payeeAddress || "—"}</p>
+              {(form as any).payeeZip && (
+                <p className="text-[#64748b] text-xs">ZIP {(form as any).payeeZip}</p>
+              )}
+              {(form as any).payeeForeignAddress && (
+                <p className="text-[#64748b] text-xs">
+                  Foreign: {(form as any).payeeForeignAddress}
+                </p>
+              )}
             </div>
             <div className="border border-[#e2e8f0] rounded-lg p-4">
               <p className="text-xs font-bold text-[#0e212c] uppercase tracking-wider mb-2">
@@ -78,6 +88,9 @@ export function BirFormDetail({
                 {formatTin(form.payorTin || undefined) || "—"}
               </p>
               <p className="text-[#64748b] mt-0.5">{form.payorAddress || "—"}</p>
+              {(form as any).payorZip && (
+                <p className="text-[#64748b] text-xs">ZIP {(form as any).payorZip}</p>
+              )}
             </div>
           </div>
 
@@ -93,26 +106,38 @@ export function BirFormDetail({
                   <tr className="bg-[#f8fafc] border-b border-[#e2e8f0] text-[11px] font-semibold text-[#64748b] uppercase tracking-wider">
                     <th className="text-left p-2">Nature</th>
                     <th className="text-left p-2">ATC</th>
-                    <th className="text-right p-2">Amount</th>
-                    <th className="text-right p-2">Rate%</th>
+                    <th className="text-right p-2">1st Mo.</th>
+                    <th className="text-right p-2">2nd Mo.</th>
+                    <th className="text-right p-2">3rd Mo.</th>
                     <th className="text-right p-2">Withheld</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e2e8f0]">
                   {lines.map((l: any, i: number) => (
                     <tr key={l.id ?? i}>
-                      <td className="p-2 text-[#0e212c]">{l.description}</td>
-                      <td className="p-2 text-[#64748b]">{l.atcCode || "—"}</td>
-                      <td className="p-2 text-right font-mono">{money(l.amount)}</td>
-                      <td className="p-2 text-right font-mono">{String(l.taxRate ?? "")}</td>
+                      <td className="p-2 text-[#0e212c]">
+                        {l.description}
+                        {l.section === "BUSINESS" && (
+                          <span className="ml-1 text-[10px] text-[#94a3b8]">(biz tax)</span>
+                        )}
+                      </td>
+                      <td className="p-2 text-[#64748b] font-mono">{l.atcCode || "—"}</td>
+                      <td className="p-2 text-right font-mono">{money(l.month1)}</td>
+                      <td className="p-2 text-right font-mono">{money(l.month2)}</td>
+                      <td className="p-2 text-right font-mono">{money(l.month3)}</td>
                       <td className="p-2 text-right font-mono">{money(l.taxWithheld)}</td>
                     </tr>
                   ))}
                   <tr className="font-bold text-[#0e212c]">
                     <td className="p-2" colSpan={2}>TOTAL</td>
-                    <td className="p-2 text-right font-mono">{money(totAmt)}</td>
-                    <td className="p-2" />
+                    <td className="p-2 text-right font-mono">{money(msum("month1"))}</td>
+                    <td className="p-2 text-right font-mono">{money(msum("month2"))}</td>
+                    <td className="p-2 text-right font-mono">{money(msum("month3"))}</td>
                     <td className="p-2 text-right font-mono">{money(totWh)}</td>
+                  </tr>
+                  <tr className="font-bold text-[#0e212c]">
+                    <td className="p-2" colSpan={5}>QUARTER TOTAL</td>
+                    <td className="p-2 text-right font-mono">{money(totAmt)}</td>
                   </tr>
                 </tbody>
               </table>

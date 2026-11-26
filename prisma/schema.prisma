@@ -412,9 +412,12 @@ model BirForm {
   payeeName     String?       @map("PAYEE_NAME")
   payeeTin      String?       @map("PAYEE_TIN")
   payeeAddress  String?       @db.Text @map("PAYEE_ADDRESS")
+  payeeZip      String?       @map("PAYEE_ZIP")
+  payeeForeignAddress String? @db.Text @map("PAYEE_FOREIGN_ADDRESS")
   payorName     String?       @map("PAYOR_NAME")
   payorTin      String?       @map("PAYOR_TIN")
   payorAddress  String?       @db.Text @map("PAYOR_ADDRESS")
+  payorZip      String?       @map("PAYOR_ZIP")
   payload       String?       @db.Text @map("PAYLOAD")
   preparedById  Int?          @map("PREPARED_BY_ID")
   reviewedById  Int?          @map("REVIEWED_BY_ID")
@@ -435,14 +438,21 @@ model BirForm {
   @@map("bir_forms")
 }
 
-/// 2307 Part III line: nature of income payment + ATC + amount + rate → tax withheld
+/// 2307 Part III line: nature of income payment + ATC + monthly amounts
+/// (1st/2nd/3rd month of the quarter) + tax withheld for the quarter.
+/// Total = month1 + month2 + month3. Section splits the two Part III tables:
+/// expanded withholding vs. business tax (Government & Private).
+/// Field order follows BIR Form 2307 Jan 2018 (ENCS) — see
+/// public/2307 Jan 2018 ENCS v3.pdf
 model BirFormLine {
   id          Int      @id @default(autoincrement()) @map("BIR_LINE_ID")
   birFormId   Int      @map("BIR_FORM_ID")
   description String   @map("DESCRIPTION")
   atcCode     String?  @map("ATC_CODE")
-  amount      Decimal  @default(0) @db.Decimal(12, 2) @map("AMOUNT")
-  taxRate     Decimal  @default(0) @db.Decimal(5, 2) @map("TAX_RATE")
+  section     String   @default("EXPANDED") @map("SECTION")
+  month1      Decimal  @default(0) @db.Decimal(12, 2) @map("MONTH_1")
+  month2      Decimal  @default(0) @db.Decimal(12, 2) @map("MONTH_2")
+  month3      Decimal  @default(0) @db.Decimal(12, 2) @map("MONTH_3")
   taxWithheld Decimal  @default(0) @db.Decimal(12, 2) @map("TAX_WITHHELD")
 
   birForm BirForm @relation(fields: [birFormId], references: [id], onDelete: Cascade)

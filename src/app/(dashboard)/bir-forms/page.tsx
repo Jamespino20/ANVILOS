@@ -22,6 +22,7 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { ExportDialog } from "@/components/export-dialog";
 import { BirFormDetail } from "@/components/bir-form-detail";
 import { downloadBirFormPdf } from "@/lib/bir-pdf";
+import { ATC_OPTIONS } from "@/lib/atc-codes";
 import { Plus, X, Loader2, Send, Trash2, Search, Eye, Pencil, Download } from "lucide-react";
 import { toast } from "sonner";
 
@@ -45,10 +46,15 @@ type BirRow = {
   remarks?: string | null;
   payeeName?: string | null;
   payeeTin?: string | null;
+  payeeZip?: string | null;
+  payeeAddress?: string | null;
+  payeeForeignAddress?: string | null;
   payorName?: string | null;
+  payorZip?: string | null;
+  payorAddress?: string | null;
   preparedBy?: { sellerName: string } | null;
   reviewedBy?: { sellerName: string } | null;
-  lines?: { id: number; description: string; atcCode?: string | null; amount: number | string; taxRate: number | string; taxWithheld: number | string }[];
+  lines?: { id: number; description: string; atcCode?: string | null; section?: string | null; month1: number | string; month2: number | string; month3: number | string; taxWithheld: number | string }[];
 };
 
 type BuyerLite = {
@@ -67,7 +73,25 @@ function monthBounds(d = new Date()) {
   return { start: iso(start), end: iso(end) };
 }
 
-const EMPTY_LINE = { description: "", atcCode: "", amount: "", taxRate: "" };
+type LineDraft = {
+  description: string;
+  atcCode: string;
+  section: "EXPANDED" | "BUSINESS";
+  m1: string;
+  m2: string;
+  m3: string;
+  withheld: string;
+};
+
+const EMPTY_LINE: LineDraft = {
+  description: "",
+  atcCode: "",
+  section: "EXPANDED",
+  m1: "",
+  m2: "",
+  m3: "",
+  withheld: "",
+};
 
 export default function BirFormsPage() {
   const [rows, setRows] = useState<BirRow[]>([]);
@@ -89,13 +113,14 @@ export default function BirFormsPage() {
     payeeName: "",
     payeeTin: "",
     payeeAddress: "",
+    payeeZip: "",
+    payeeForeignAddress: "",
     payorName: "CWL Hardware",
     payorTin: "",
     payorAddress: "",
+    payorZip: "",
   });
-  const [lines, setLines] = useState<
-    { description: string; atcCode: string; amount: string; taxRate: string }[]
-  >([{ description: "", atcCode: "", amount: "", taxRate: "" }]);
+  const [lines, setLines] = useState<LineDraft[]>([{ ...EMPTY_LINE }]);
 
   const fetchRows = useCallback(async () => {
     setLoading(true);
@@ -134,13 +159,19 @@ export default function BirFormsPage() {
       payeeName: "",
       payeeTin: "",
       payeeAddress: "",
+      payeeZip: "",
+      payeeForeignAddress: "",
       payorName: "CWL Hardware",
       payorTin: "",
       payorAddress: "",
+      payorZip: "",
     });
-    setLines([{ description: "", atcCode: "", amount: "", taxRate: "" }]);
+    setLines([{ ...EMPTY_LINE }]);
     setEditingId(null);
   }
+
+  const lineTotal = (l: LineDraft) =>
+    Number(l.m1 || 0) + Number(l.m2 || 0) + Number(l.m3 || 0);
 
   function openEdit(r: BirRow) {
     const iso = (d: string) => new Date(d).toISOString().slice(0, 10);
@@ -155,19 +186,25 @@ export default function BirFormsPage() {
       payeeName: (r as any).payeeName || "",
       payeeTin: (r as any).payeeTin || "",
       payeeAddress: (r as any).payeeAddress || "",
+      payeeZip: (r as any).payeeZip || "",
+      payeeForeignAddress: (r as any).payeeForeignAddress || "",
       payorName: (r as any).payorName || "CWL Hardware",
       payorTin: (r as any).payorTin || "",
       payorAddress: (r as any).payorAddress || "",
+      payorZip: (r as any).payorZip || "",
     });
     setLines(
       rl.length > 0
         ? rl.map((l) => ({
             description: l.description,
             atcCode: l.atcCode || "",
-            amount: String(l.amount),
-            taxRate: String(l.taxRate ?? ""),
+            section: (l.section || "EXPANDED") as "EXPANDED" | "BUSINESS",
+            m1: String(l.month1 ?? l.amount ?? ""),
+            m2: String(l.month2 ?? ""),
+            m3: String(l.month3 ?? ""),
+            withheld: String(l.taxWithheld ?? ""),
           }))
-        : [{ description: "", atcCode: "", amount: "", taxRate: "" }],
+        : [{ ...EMPTY_LINE }],
     );
     setEditingId(r.id);
     setShowAdd(true);
@@ -190,16 +227,22 @@ export default function BirFormsPage() {
         payeeName: form.payeeName || undefined,
         payeeTin: form.payeeTin || undefined,
         payeeAddress: form.payeeAddress || undefined,
+        payeeZip: form.payeeZip || undefined,
+        payeeForeignAddress: form.payeeForeignAddress || undefined,
         payorName: form.payorName || undefined,
         payorTin: form.payorTin || undefined,
         payorAddress: form.payorAddress || undefined,
+        payorZip: form.payorZip || undefined,
         lines: lines
-          .filter((l) => l.description.trim() && Number(l.amount) > 0)
+          .filter((l) => l.description.trim() && lineTotal(l) > 0)
           .map((l) => ({
             description: l.description.trim(),
             atcCode: l.atcCode.trim() || undefined,
-            amount: Number(l.amount),
-            taxRate: Number(l.taxRate || 0),
+            section: l.section,
+            month1: Number(l.m1 || 0),
+            month2: Number(l.m2 || 0),
+            month3: Number(l.m3 || 0),
+            taxWithheld: Number(l.withheld || 0),
           })),
       };
       const res = (await callAction(
@@ -271,22 +314,24 @@ export default function BirFormsPage() {
       payeeName: "Juan Dela Cruz",
       payeeTin: "123-456-789-000",
       payeeAddress: "123 Mabini St, Manila",
+      payeeZip: "1000",
+      payeeForeignAddress: "",
       payorName: "CWL Hardware",
       payorTin: "",
       payorAddress: "Pulilan, Bulacan",
+      payorZip: "3017",
     });
     setLines([
-      { description: "Professional fees — equipment repair services", atcCode: "WI010", amount: "10000", taxRate: "5" },
+      { description: "Professional fees — equipment repair services", atcCode: "WI010", section: "EXPANDED", m1: "10000", m2: "", m3: "", withheld: "500" },
     ]);
     toast.success("Sample 2307 filled — review before saving");
   }
 
   const lineTotals = lines.reduce(
     (acc, l) => {
-      const amt = Number(l.amount || 0);
-      const rate = Number(l.taxRate || 0);
-      acc.gross += amt;
-      acc.withheld += (amt * rate) / 100;
+      const t = lineTotal(l);
+      acc.gross += t;
+      acc.withheld += Number(l.withheld || 0);
       return acc;
     },
     { gross: 0, withheld: 0 },
@@ -328,6 +373,15 @@ export default function BirFormsPage() {
           />
         </div>
         <div className="flex gap-2">
+          <a
+            href="/2307%20Jan%202018%20ENCS%20v3.pdf"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-2 px-4 py-2.5 border border-[#e2e8f0] text-sm font-semibold text-[#64748b] rounded-lg hover:bg-[#f8fafc] transition-all"
+            title="Official BIR Form 2307 template (Jan 2018 ENCS)"
+          >
+            Blank 2307
+          </a>
           <ExportDialog
             filename="bir-forms"
             allColumns={[
@@ -625,6 +679,30 @@ export default function BirFormsPage() {
                         className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
                       />
                     </div>
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                          4A ZIP Code
+                        </label>
+                        <input
+                          value={form.payeeZip}
+                          onChange={(e) => setForm({ ...form, payeeZip: e.target.value })}
+                          placeholder="e.g. 1000"
+                          className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                          5 Foreign Addr.
+                        </label>
+                        <input
+                          value={form.payeeForeignAddress}
+                          onChange={(e) => setForm({ ...form, payeeForeignAddress: e.target.value })}
+                          placeholder="if applicable"
+                          className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                        />
+                      </div>
+                    </div>
                   </div>
                 </div>
 
@@ -666,21 +744,30 @@ export default function BirFormsPage() {
                         className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
                       />
                     </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                        8A ZIP Code
+                      </label>
+                      <input
+                        value={form.payorZip}
+                        onChange={(e) => setForm({ ...form, payorZip: e.target.value })}
+                        placeholder="e.g. 3017"
+                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
 
-              {/* Part III — ATC line items */}
+              {/* Part III — monthly ATC lines, mirrors the official 2307 table */}
               <div className="pt-2 border-t border-[#e2e8f0]">
                 <div className="flex items-center justify-between mb-3">
                   <p className="text-xs font-bold text-[#0e212c] uppercase tracking-wider">
-                    Income Lines (Part III)
+                    Income Lines (Part III — per month of quarter)
                   </p>
                   <button
                     type="button"
-                    onClick={() =>
-                      setLines([...lines, { description: "", atcCode: "", amount: "", taxRate: "" }])
-                    }
+                    onClick={() => setLines([...lines, { ...EMPTY_LINE }])}
                     className="text-xs font-semibold text-[#fd761a] hover:underline"
                   >
                     + Add line
@@ -711,37 +798,49 @@ export default function BirFormsPage() {
                         placeholder="e.g. Professional fees — equipment repair"
                         className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                       />
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-2 gap-2">
                         <input
                           value={l.atcCode}
                           onChange={(e) =>
                             setLines(lines.map((x, j) => (j === i ? { ...x, atcCode: e.target.value } : x)))
                           }
                           placeholder="e.g. WI010"
-                          className="px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
+                          list="helm-atc-list"
+                          className="px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm font-mono uppercase"
                         />
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={l.amount}
+                        <select
+                          value={l.section}
                           onChange={(e) =>
-                            setLines(lines.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))
+                            setLines(lines.map((x, j) => (j === i ? { ...x, section: e.target.value as "EXPANDED" | "BUSINESS" } : x)))
                           }
-                          placeholder="e.g. 10000"
                           className="px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
-                        />
-                        <input
-                          type="number"
-                          min="0"
-                          step="0.01"
-                          value={l.taxRate}
-                          onChange={(e) =>
-                            setLines(lines.map((x, j) => (j === i ? { ...x, taxRate: e.target.value } : x)))
-                          }
-                          placeholder="e.g. 5"
-                          className="px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
-                        />
+                        >
+                          <option value="EXPANDED">Expanded W/Tax</option>
+                          <option value="BUSINESS">Business Tax</option>
+                        </select>
+                      </div>
+                      <div className="grid grid-cols-4 gap-2">
+                        {(
+                          [
+                            ["m1", "1st Mo."],
+                            ["m2", "2nd Mo."],
+                            ["m3", "3rd Mo."],
+                            ["withheld", "W/Held"],
+                          ] as const
+                        ).map(([k, ph]) => (
+                          <input
+                            key={k}
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            value={(l as any)[k]}
+                            onChange={(e) =>
+                              setLines(lines.map((x, j) => (j === i ? { ...x, [k]: e.target.value } : x)))
+                            }
+                            placeholder={ph}
+                            className="px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm font-mono"
+                          />
+                        ))}
                       </div>
                       {lines.length > 1 && (
                         <button
@@ -754,6 +853,13 @@ export default function BirFormsPage() {
                       )}
                     </div>
                   ))}
+                  <datalist id="helm-atc-list">
+                    {ATC_OPTIONS.map((a) => (
+                      <option key={a.code} value={a.code}>
+                        {a.label}
+                      </option>
+                    ))}
+                  </datalist>
                 </div>
               </div>
             </div>

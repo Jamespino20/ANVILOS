@@ -26,18 +26,33 @@ export type BirFormInput = {
   payeeName?: string;
   payeeTin?: string;
   payeeAddress?: string;
+  payeeZip?: string;
+  payeeForeignAddress?: string;
   payorName?: string;
   payorTin?: string;
   payorAddress?: string;
+  payorZip?: string;
   payload?: string;
-  lines?: {
-    description: string;
-    atcCode?: string;
-    amount: number;
-    taxRate?: number;
-    taxWithheld?: number;
-  }[];
+  lines?: BirLineInput[];
 };
+
+export type BirLineInput = {
+  description: string;
+  atcCode?: string;
+  section?: "EXPANDED" | "BUSINESS";
+  month1?: number;
+  month2?: number;
+  month3?: number;
+  taxWithheld?: number;
+};
+
+export function lineTotal(l: {
+  month1?: number | string | null;
+  month2?: number | string | null;
+  month3?: number | string | null;
+}) {
+  return Number(l.month1 || 0) + Number(l.month2 || 0) + Number(l.month3 || 0);
+}
 
 export async function getBirForms(opts?: { status?: string }) {
   return safeCall(async () => {
@@ -74,23 +89,29 @@ export async function createBirForm(data: BirFormInput) {
         payeeName: data.payeeName || null,
         payeeTin: data.payeeTin || null,
         payeeAddress: data.payeeAddress || null,
+        payeeZip: data.payeeZip || null,
+        payeeForeignAddress: data.payeeForeignAddress || null,
         payorName: data.payorName || "CWL Hardware",
         payorTin: data.payorTin || null,
         payorAddress: data.payorAddress || null,
+        payorZip: data.payorZip || null,
         payload: data.payload || null,
         status: "DRAFT",
         preparedById: preparerId,
         ...(data.lines?.length
           ? {
               lines: {
-                create: data.lines.map((l) => ({
-                  description: l.description,
-                  atcCode: l.atcCode || null,
-                  amount: l.amount,
-                  taxRate: l.taxRate ?? 0,
-                  taxWithheld:
-                    l.taxWithheld ?? (l.amount * (l.taxRate ?? 0)) / 100,
-                })),
+                create: data.lines
+                  .filter((l) => l.description.trim() && lineTotal(l) > 0)
+                  .map((l) => ({
+                    description: l.description.trim(),
+                    atcCode: l.atcCode || null,
+                    section: l.section || "EXPANDED",
+                    month1: l.month1 ?? 0,
+                    month2: l.month2 ?? 0,
+                    month3: l.month3 ?? 0,
+                    taxWithheld: l.taxWithheld ?? 0,
+                  })),
               },
             }
           : {}),
@@ -209,9 +230,12 @@ export async function updateBirForm(
         ...(header.payeeName !== undefined ? { payeeName: header.payeeName || null } : {}),
         ...(header.payeeTin !== undefined ? { payeeTin: header.payeeTin || null } : {}),
         ...(header.payeeAddress !== undefined ? { payeeAddress: header.payeeAddress || null } : {}),
+        ...(header.payeeZip !== undefined ? { payeeZip: header.payeeZip || null } : {}),
+        ...(header.payeeForeignAddress !== undefined ? { payeeForeignAddress: header.payeeForeignAddress || null } : {}),
         ...(header.payorName !== undefined ? { payorName: header.payorName || null } : {}),
         ...(header.payorTin !== undefined ? { payorTin: header.payorTin || null } : {}),
         ...(header.payorAddress !== undefined ? { payorAddress: header.payorAddress || null } : {}),
+        ...(header.payorZip !== undefined ? { payorZip: header.payorZip || null } : {}),
         ...(header.payload !== undefined ? { payload: header.payload || null } : {}),
       },
       include: { lines: true },
@@ -221,14 +245,16 @@ export async function updateBirForm(
       if (lines.length > 0) {
         await prisma.birFormLine.createMany({
           data: lines
-            .filter((l) => l.description.trim() && Number(l.amount) > 0)
+            .filter((l) => l.description.trim() && lineTotal(l) > 0)
             .map((l) => ({
               birFormId: id,
               description: l.description.trim(),
               atcCode: l.atcCode || null,
-              amount: l.amount,
-              taxRate: l.taxRate ?? 0,
-              taxWithheld: l.taxWithheld ?? (l.amount * (l.taxRate ?? 0)) / 100,
+              section: l.section || "EXPANDED",
+              month1: l.month1 ?? 0,
+              month2: l.month2 ?? 0,
+              month3: l.month3 ?? 0,
+              taxWithheld: l.taxWithheld ?? 0,
             })),
         });
       }

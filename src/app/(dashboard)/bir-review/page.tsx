@@ -30,7 +30,7 @@ type BirRow = {
   payeeTin?: string | null;
   preparedBy?: { sellerName: string } | null;
   reviewedBy?: { sellerName: string } | null;
-  lines?: { id: number; description: string; atcCode?: string | null; amount: number | string; taxRate: number | string; taxWithheld: number | string }[];
+  lines?: { id: number; description: string; atcCode?: string | null; section?: string | null; month1: number | string; month2: number | string; month3: number | string; taxWithheld: number | string }[];
 };
 
 type Tab = "TO_REVIEW" | "REVIEWED" | "ALL";
