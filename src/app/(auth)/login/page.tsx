@@ -34,6 +34,27 @@ export default function LoginPage() {
     setError("");
     setLoading(true);
 
+    // Auth.js v5 with redirect:false only returns the base
+    // "CredentialsSignin" type — custom authorize codes never reach the
+    // client. So check up-front whether this account needs a code.
+    try {
+      const res = await fetch("/api/auth/totp-status", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ username }),
+      });
+      const data = (await res.json().catch(() => null)) as {
+        required?: boolean;
+      } | null;
+      if (data?.required) {
+        setShowTotpModal(true);
+        setLoading(false);
+        return;
+      }
+    } catch {
+      // Pre-check failed — fall through to normal sign-in attempt.
+    }
+
     const result = await signIn("credentials", {
       username,
       password,
