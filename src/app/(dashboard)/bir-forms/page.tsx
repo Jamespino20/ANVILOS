@@ -9,6 +9,7 @@ Admin prepares BIR filings; Superadmin checks in /bir-review (ABAC-gated).
 import { useState, useEffect, useCallback } from "react";
 import {
   getBirForms,
+  getBuyers,
   createBirForm,
   submitBirForm,
   deleteBirForm,
@@ -47,8 +48,27 @@ type BirRow = {
   lines?: { id: number; description: string; atcCode?: string | null; amount: number | string; taxRate: number | string; taxWithheld: number | string }[];
 };
 
+type BuyerLite = {
+  buyerName: string;
+  buyerAddress?: string | null;
+  buyerContact?: string | null;
+  buyerEmail?: string | null;
+  tin?: string | null;
+};
+
+function monthBounds(d = new Date()) {
+  const start = new Date(d.getFullYear(), d.getMonth(), 1);
+  const end = new Date(d.getFullYear(), d.getMonth() + 1, 0);
+  const iso = (x: Date) =>
+    `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`;
+  return { start: iso(start), end: iso(end) };
+}
+
+const EMPTY_LINE = { description: "", atcCode: "", amount: "", taxRate: "" };
+
 export default function BirFormsPage() {
   const [rows, setRows] = useState<BirRow[]>([]);
+  const [buyers, setBuyers] = useState<BuyerLite[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
@@ -75,8 +95,12 @@ export default function BirFormsPage() {
   const fetchRows = useCallback(async () => {
     setLoading(true);
     try {
-      const data = (await getBirForms()) as unknown as BirRow[];
-      setRows(Array.isArray(data) ? data : []);
+      const [forms, buyerList] = await Promise.all([
+        getBirForms(),
+        getBuyers().catch(() => []),
+      ]);
+      setRows(Array.isArray(forms) ? (forms as unknown as BirRow[]) : []);
+      setBuyers(Array.isArray(buyerList) ? (buyerList as BuyerLite[]) : []);
     } finally {
       setLoading(false);
     }
@@ -90,7 +114,8 @@ export default function BirFormsPage() {
     (r) =>
       !search ||
       r.formType.toLowerCase().includes(search.toLowerCase()) ||
-      r.status.toLowerCase().includes(search.toLowerCase()),
+      r.status.toLowerCase().includes(search.toLowerCase()) ||
+      (r.payeeName || "").toLowerCase().includes(search.toLowerCase()),
   );
 
   async function handleCreate() {
@@ -174,6 +199,66 @@ export default function BirFormsPage() {
     }
   }
 
+  function openNewForm() {
+    const { start, end } = monthBounds();
+    setForm((f) => ({ ...f, periodStart: f.periodStart || start, periodEnd: f.periodEnd || end }));
+    setShowAdd(true);
+  }
+
+  function handlePayeePick(name: string) {
+    const hit = buyers.find(
+      (b) => b.buyerName.toLowerCase() === name.trim().toLowerCase(),
+    );
+    setForm((f) => ({
+      ...f,
+      payeeName: name,
+      payeeTin: hit?.tin || f.payeeTin,
+      payeeAddress: hit?.buyerAddress || f.payeeAddress,
+    }));
+  }
+
+  function fillSample2307() {
+    const { start, end } = monthBounds();
+    setForm({
+      formType: "WITHHOLDING_2307",
+      periodStart: start,
+      periodEnd: end,
+      grossSales: "10000",
+      vatPayable: "",
+      taxDue: "500",
+      payeeName: "Juan Dela Cruz",
+      payeeTin: "123-456-789-000",
+      payeeAddress: "123 Mabini St, Manila",
+      payorName: "CWL Hardware",
+      payorTin: "",
+      payorAddress: "Pulilan, Bulacan",
+    });
+    setLines([
+      { description: "Professional fees — equipment repair services", atcCode: "WI010", amount: "10000", taxRate: "5" },
+    ]);
+    toast.success("Sample 2307 filled — review before saving");
+  }
+
+  const lineTotals = lines.reduce(
+    (acc, l) => {
+      const amt = Number(l.amount || 0);
+      const rate = Number(l.taxRate || 0);
+      acc.gross += amt;
+      acc.withheld += (amt * rate) / 100;
+      return acc;
+    },
+    { gross: 0, withheld: 0 },
+  );
+
+  function copyLineTotals() {
+    setForm((f) => ({
+      ...f,
+      grossSales: String(lineTotals.gross || f.grossSales || ""),
+      taxDue: String(lineTotals.withheld || f.taxDue || ""),
+    }));
+    toast.success("Line totals copied to Gross / Tax Due");
+  }
+
   if (loading) {
     return (
       <div className="space-y-5">
@@ -196,7 +281,7 @@ export default function BirFormsPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by form type or status..."
+            placeholder="Search by form type, payee, or status..."
             className="w-full pl-10 pr-4 py-2.5 border border-[#e2e8f0] rounded-lg text-sm bg-white focus:outline-none focus:border-[#fd761a] focus:ring-2 focus:ring-[#fd761a]/10"
           />
         </div>
@@ -221,7 +306,7 @@ export default function BirFormsPage() {
             }
           />
           <button
-            onClick={() => setShowAdd(true)}
+            onClick={openNewForm}
             className="flex items-center gap-2 px-5 py-2.5 bg-gradient-to-r from-[#fd761a] to-[#e56600] text-white text-sm font-semibold rounded-lg shadow-lg shadow-[#fd761a]/20"
           >
             <Plus className="h-4 w-4" /> New Filing
@@ -249,7 +334,12 @@ export default function BirFormsPage() {
             <tbody className="divide-y divide-[#e2e8f0]">
               {filtered.map((r) => (
                 <tr key={r.id} className="hover:bg-[#f1f5f9] transition-colors">
-                  <td className="p-4 font-medium text-[#0e212c]">{r.formType}</td>
+                  <td className="p-4">
+                    <div className="font-medium text-[#0e212c]">{r.formType}</div>
+                    {r.payeeName && (
+                      <div className="text-xs text-[#94a3b8] mt-0.5">{r.payeeName}</div>
+                    )}
+                  </td>
                   <td className="p-4 text-[#64748b]">
                     {new Date(r.periodStart).toLocaleDateString("en-PH")} –{" "}
                     {new Date(r.periodEnd).toLocaleDateString("en-PH")}
@@ -319,19 +409,29 @@ export default function BirFormsPage() {
           onClick={() => setShowAdd(false)}
         >
           <div
-            className="bg-white rounded-xl shadow-2xl border border-[#e2e8f0] w-full max-w-md mx-4"
+            className="bg-white rounded-xl shadow-2xl border border-[#e2e8f0] w-full max-w-3xl mx-4 max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-center justify-between px-6 py-5 border-b border-[#e2e8f0]">
+            <div className="flex items-center justify-between px-6 py-5 border-b border-[#e2e8f0] shrink-0">
               <h2 className="text-lg font-bold text-[#0e212c]">New BIR Filing</h2>
-              <button
-                onClick={() => setShowAdd(false)}
-                className="p-1.5 rounded-lg hover:bg-[#f1f5f9] text-[#64748b]"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={fillSample2307}
+                  className="px-3 py-1.5 text-xs font-semibold text-[#fd761a] border border-[#fd761a]/40 rounded-lg hover:bg-[#fd761a]/10 transition-all"
+                  title="Fill a dummy 2307 for layout testing / HCI screenshots"
+                >
+                  Fill sample 2307
+                </button>
+                <button
+                  onClick={() => setShowAdd(false)}
+                  className="p-1.5 rounded-lg hover:bg-[#f1f5f9] text-[#64748b]"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
-            <div className="p-6 space-y-4">
+            <div className="p-6 space-y-4 overflow-y-auto">
               <div>
                 <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
                   Form Type
@@ -395,82 +495,95 @@ export default function BirFormsPage() {
               ))}
 
               {/* 2307 header blocks — mirrors public/2307 Jan 2018 ENCS v3.xlsx */}
-              <div className="pt-2 border-t border-[#e2e8f0]">
-                <p className="text-xs font-bold text-[#0e212c] uppercase tracking-wider mb-3">
-                  Payee (Part I)
-                </p>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
-                      Payee Name
-                    </label>
-                    <input
-                      value={form.payeeName}
-                      onChange={(e) => setForm({ ...form, payeeName: e.target.value })}
-                      placeholder="Buyer / supplier name"
-                      className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
-                      Payee TIN
-                    </label>
-                    <input
-                      value={form.payeeTin}
-                      onChange={(e) => setForm({ ...form, payeeTin: e.target.value })}
-                      placeholder="123-456-789-000"
-                      className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
-                      Payee Registered Address
-                    </label>
-                    <input
-                      value={form.payeeAddress}
-                      onChange={(e) => setForm({ ...form, payeeAddress: e.target.value })}
-                      placeholder="Registered address"
-                      className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
-                    />
+              <div className="pt-2 border-t border-[#e2e8f0] grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <p className="text-xs font-bold text-[#0e212c] uppercase tracking-wider mb-3">
+                    Payee (Part I)
+                  </p>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                        Payee Name
+                      </label>
+                      <input
+                        value={form.payeeName}
+                        onChange={(e) => handlePayeePick(e.target.value)}
+                        placeholder="e.g. Juan Dela Cruz"
+                        list="helm-buyer-list"
+                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                      />
+                      <datalist id="helm-buyer-list">
+                        {buyers.map((b) => (
+                          <option key={b.buyerName} value={b.buyerName} />
+                        ))}
+                      </datalist>
+                      <p className="text-[11px] text-[#94a3b8] mt-1">
+                        Pick a buyer to auto-fill TIN + address.
+                      </p>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                        Payee TIN
+                      </label>
+                      <input
+                        value={form.payeeTin}
+                        onChange={(e) => setForm({ ...form, payeeTin: e.target.value })}
+                        placeholder="e.g. 123-456-789-000"
+                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                        Payee Registered Address
+                      </label>
+                      <input
+                        value={form.payeeAddress}
+                        onChange={(e) => setForm({ ...form, payeeAddress: e.target.value })}
+                        placeholder="e.g. 123 Mabini St, Manila"
+                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                      />
+                    </div>
                   </div>
                 </div>
-              </div>
 
-              <div className="pt-2 border-t border-[#e2e8f0]">
-                <p className="text-xs font-bold text-[#0e212c] uppercase tracking-wider mb-3">
-                  Payor (Part II — CWL)
-                </p>
-                <div className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
-                      Payor Name
-                    </label>
-                    <input
-                      value={form.payorName}
-                      onChange={(e) => setForm({ ...form, payorName: e.target.value })}
-                      className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
-                      Payor TIN
-                    </label>
-                    <input
-                      value={form.payorTin}
-                      onChange={(e) => setForm({ ...form, payorTin: e.target.value })}
-                      placeholder="CWL TIN"
-                      className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
-                      Payor Registered Address
-                    </label>
-                    <input
-                      value={form.payorAddress}
-                      onChange={(e) => setForm({ ...form, payorAddress: e.target.value })}
-                      className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
-                    />
+                <div>
+                  <p className="text-xs font-bold text-[#0e212c] uppercase tracking-wider mb-3">
+                    Payor (Part II — CWL)
+                  </p>
+                  <div className="space-y-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                        Payor Name
+                      </label>
+                      <input
+                        value={form.payorName}
+                        onChange={(e) => setForm({ ...form, payorName: e.target.value })}
+                        placeholder="e.g. CWL Hardware"
+                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                        Payor TIN
+                      </label>
+                      <input
+                        value={form.payorTin}
+                        onChange={(e) => setForm({ ...form, payorTin: e.target.value })}
+                        placeholder="e.g. 987-654-321-000"
+                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                        Payor Registered Address
+                      </label>
+                      <input
+                        value={form.payorAddress}
+                        onChange={(e) => setForm({ ...form, payorAddress: e.target.value })}
+                        placeholder="e.g. Pulilan, Bulacan"
+                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                      />
+                    </div>
                   </div>
                 </div>
               </div>
@@ -491,6 +604,20 @@ export default function BirFormsPage() {
                     + Add line
                   </button>
                 </div>
+                <div className="flex flex-wrap items-center gap-2 mb-3 text-xs text-[#64748b]">
+                  <span>
+                    Lines total ₱
+                    {lineTotals.gross.toLocaleString("en-PH", { minimumFractionDigits: 2 })} · Withheld
+                    ₱{lineTotals.withheld.toLocaleString("en-PH", { minimumFractionDigits: 2 })}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={copyLineTotals}
+                    className="px-2.5 py-1 border border-[#e2e8f0] rounded-lg font-semibold hover:bg-[#f8fafc] transition-all"
+                  >
+                    Copy to Gross / Tax Due
+                  </button>
+                </div>
                 <div className="space-y-3">
                   {lines.map((l, i) => (
                     <div key={i} className="border border-[#e2e8f0] rounded-lg p-3 space-y-2">
@@ -499,7 +626,7 @@ export default function BirFormsPage() {
                         onChange={(e) =>
                           setLines(lines.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))
                         }
-                        placeholder="Nature of income payment"
+                        placeholder="e.g. Professional fees — equipment repair"
                         className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                       />
                       <div className="grid grid-cols-3 gap-2">
@@ -508,7 +635,7 @@ export default function BirFormsPage() {
                           onChange={(e) =>
                             setLines(lines.map((x, j) => (j === i ? { ...x, atcCode: e.target.value } : x)))
                           }
-                          placeholder="ATC"
+                          placeholder="e.g. WI010"
                           className="px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                         />
                         <input
@@ -519,7 +646,7 @@ export default function BirFormsPage() {
                           onChange={(e) =>
                             setLines(lines.map((x, j) => (j === i ? { ...x, amount: e.target.value } : x)))
                           }
-                          placeholder="Amount"
+                          placeholder="e.g. 10000"
                           className="px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                         />
                         <input
@@ -530,7 +657,7 @@ export default function BirFormsPage() {
                           onChange={(e) =>
                             setLines(lines.map((x, j) => (j === i ? { ...x, taxRate: e.target.value } : x)))
                           }
-                          placeholder="Rate %"
+                          placeholder="e.g. 5"
                           className="px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                         />
                       </div>

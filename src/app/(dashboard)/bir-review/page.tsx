@@ -55,7 +55,8 @@ export default function BirReviewPage() {
     (r) =>
       !search ||
       r.formType.toLowerCase().includes(search.toLowerCase()) ||
-      (r.preparedBy?.sellerName || "").toLowerCase().includes(search.toLowerCase()),
+      (r.preparedBy?.sellerName || "").toLowerCase().includes(search.toLowerCase()) ||
+      (r.payeeName || "").toLowerCase().includes(search.toLowerCase()),
   );
 
   async function handleDecide() {
@@ -96,7 +97,7 @@ export default function BirReviewPage() {
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by form type or preparer..."
+            placeholder="Search by form type, payee, or preparer..."
             className="w-full pl-10 pr-4 py-2.5 border border-[#e2e8f0] rounded-lg text-sm bg-white focus:outline-none focus:border-[#fd761a] focus:ring-2 focus:ring-[#fd761a]/10"
           />
         </div>
