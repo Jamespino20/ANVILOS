@@ -8,6 +8,13 @@ Last Update Date: July 11, 2026
 
 import { auth } from "@/lib/auth";
 import { isAdminRole, isSuperAdminRole } from "@/lib/access";
+import {
+  evaluateAbac,
+  type AbacAction,
+  type AbacResource,
+  type AbacContext,
+} from "@/lib/abac";
+import { prisma } from "@/lib/prisma";
 
 export async function requireAdmin() {
   const session = await auth();
@@ -36,4 +43,42 @@ export async function requireUser() {
       imageUrl?: string | null;
     };
   };
+}
+
+/**
+ * ABAC gate — checks subject attributes (role, isActive, totp, verified)
+ * + resource + action + context (ownership, amount) instead of role alone.
+ */
+export async function requireAbility(
+  action: AbacAction,
+  resource: AbacResource,
+  ctx: AbacContext = {},
+) {
+  const session = await auth();
+  if (!session?.user?.id) throw new Error("Unauthorized");
+  const u = await prisma.user.findUnique({
+    where: { id: Number(session.user.id) },
+    select: {
+      id: true,
+      role: true,
+      isActive: true,
+      totpEnabled: true,
+      emailVerified: true,
+    },
+  });
+  if (!u) throw new Error("Unauthorized");
+  const decision = evaluateAbac(
+    {
+      id: u.id,
+      role: u.role,
+      isActive: u.isActive,
+      totpEnabled: u.totpEnabled,
+      emailVerified: u.emailVerified,
+    },
+    action,
+    resource,
+    ctx,
+  );
+  if (!decision.allow) throw new Error(`Forbidden: ${decision.reason}`);
+  return session;
 }

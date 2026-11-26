@@ -8,17 +8,16 @@ Last Update Date: July 16, 2026
 
 "use server";
 
-import { prisma, auth } from "./_shared";
+import { prisma, auth, requireAbility } from "./_shared";
 import { phMidnight, phEndOfDay } from "@/lib/format";
 
-// ─────────── Financial Dashboard ───────────
+// ─────────── Financial Dashboard (Admin lane — ABAC) ───────────
 
 export async function getFinancialDashboard(period?: {
   start: string;
   end: string;
 }) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  await requireAbility("view", "finance");
 
   const now = new Date();
   const start = period?.start
@@ -195,8 +194,7 @@ export async function getCashFlowTrend(
   hourly?: boolean,
   groupBy?: "hourly" | "daily" | "weekly" | "monthly",
 ) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  await requireAbility("view", "finance");
 
   // Convert UTC Date to Philippine time (UTC+8) components
   const PH_OFFSET = 8;
@@ -440,8 +438,7 @@ export async function getTopProductsByRevenue(
   startDate?: Date,
   endDate?: Date,
 ) {
-  const session = await auth();
-  if (!session?.user?.id) throw new Error("Unauthorized");
+  await requireAbility("view", "finance");
   const start =
     startDate ||
     (() => {

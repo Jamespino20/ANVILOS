@@ -29,6 +29,9 @@ import {
   Wallet,
   Tag,
   Download,
+  FileText,
+  ClipboardCheck,
+  BarChart3,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { useState, useEffect, useCallback } from "react";
@@ -41,6 +44,14 @@ const groups = [
     items: [
       { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
       { href: "/finance", label: "Finance", icon: Wallet },
+      { href: "/analytics", label: "Analytics", icon: BarChart3 },
+    ],
+  },
+  {
+    label: "Compliance",
+    items: [
+      { href: "/bir-forms", label: "BIR Forms", icon: FileText },
+      { href: "/bir-review", label: "BIR Review", icon: ClipboardCheck },
     ],
   },
   {

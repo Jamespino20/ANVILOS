@@ -21,3 +21,5 @@ export * from "./downloads";
 export * from "./finance";
 export * from "./imports";
 export * from "./users";
+export * from "./bir";
+export * from "./analytics";

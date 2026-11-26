@@ -9,9 +9,10 @@ Last Update Date: July 16, 2026
 "use server";
 
 import { prisma } from "./_shared";
+import { requireAbility } from "@/lib/server-access";
 import { phMidnight, phEndOfDay } from "@/lib/format";
 
-// ─────────── Audit Logs ───────────
+// ─────────── Audit Logs (Superadmin lane — ABAC) ───────────
 
 export async function getAuditLogs(opts?: {
   startDate?: string;
@@ -19,6 +20,7 @@ export async function getAuditLogs(opts?: {
   search?: string;
   panel?: string;
 }) {
+  await requireAbility("view", "audit-log");
   const where: any = {};
   if (opts?.startDate) where.logTime = { gte: phMidnight(opts.startDate) };
   if (opts?.endDate) {
@@ -49,6 +51,7 @@ export async function getAuditLogCount(opts?: {
   search?: string;
   panel?: string;
 }) {
+  await requireAbility("view", "audit-log");
   const where: any = {};
   if (opts?.startDate) where.logTime = { gte: phMidnight(opts.startDate) };
   if (opts?.endDate)
@@ -74,6 +77,7 @@ export async function getPaginatedAuditLogs(
     sellerId?: number;
   },
 ) {
+  await requireAbility("view", "audit-log");
   const where: any = {};
   if (opts?.startDate) where.logTime = { gte: phMidnight(opts.startDate) };
   if (opts?.endDate)
@@ -103,6 +107,7 @@ export async function getPaginatedAuditLogs(
 }
 
 export async function getAuditLogUsers() {
+  await requireAbility("view", "audit-log");
   const result = await prisma.auditLog.findMany({
     where: { sellerId: { not: null } },
     distinct: ["sellerId"],

@@ -18,6 +18,7 @@ import {
   requireAdmin,
   requireSuperAdmin,
   requireUser,
+  requireAbility,
 } from "@/lib/server-access";
 import { formatMoney } from "@/lib/format";
 import { createTotpSecret, verifyTotp } from "@/lib/totp";
@@ -54,6 +55,7 @@ export {
   requireAdmin,
   requireSuperAdmin,
   requireUser,
+  requireAbility,
   formatMoney,
   createTotpSecret,
   verifyTotp,

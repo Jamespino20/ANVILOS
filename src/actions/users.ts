@@ -14,6 +14,7 @@ import {
   revalidatePath,
   logAudit,
   requireAdmin,
+  requireAbility,
   auth,
   safeCall,
 } from "./_shared";
@@ -25,7 +26,7 @@ export async function getUsers(opts?: {
   page?: number;
   perPage?: number;
 }) {
-  await requireAdmin();
+  await requireAbility("view", "users");
   const where: any = {};
   if (opts?.search) {
     where.OR = [
@@ -74,7 +75,7 @@ export async function createUser(data: {
   role: "SUPERADMIN" | "ADMIN" | "STAFF";
 }) {
   return safeCall(async () => {
-  await requireAdmin();
+  await requireAbility("create", "users");
   const bcrypt = await import("bcryptjs");
   const exists = await prisma.user.findFirst({
     where: {
@@ -120,7 +121,7 @@ export async function updateUser(
   },
 ) {
   return safeCall(async () => {
-  await requireAdmin();
+  await requireAbility("update", "users");
   const session = await auth();
   const currentRole = (session?.user as any)?.role;
 
@@ -168,7 +169,7 @@ export async function updateUser(
 
 export async function deleteUser(id: number) {
   return safeCall(async () => {
-  await requireAdmin();
+  await requireAbility("delete", "users");
   const session = await auth();
   const currentRole = (session?.user as any)?.role;
   const user = await prisma.user.findUnique({ where: { id } });
@@ -200,7 +201,7 @@ export async function deleteUser(id: number) {
 }
 
 export async function bulkToggleUsers(ids: number[], activate: boolean) {
-  await requireAdmin();
+  await requireAbility("update", "users");
   const session = await auth();
   const currentRole = (session?.user as any)?.role;
   const results: {
@@ -248,7 +249,7 @@ export async function bulkToggleUsers(ids: number[], activate: boolean) {
 }
 
 export async function bulkDeleteUsers(ids: number[]) {
-  await requireAdmin();
+  await requireAbility("delete", "users");
   const session = await auth();
   const currentRole = (session?.user as any)?.role;
   const results: {

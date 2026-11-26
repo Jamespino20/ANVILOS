@@ -22,6 +22,15 @@ export const STAFF_PATHS = [
   "/downloadables",
 ];
 
+export const SUPERADMIN_PATHS = [
+  "/bir-review",
+  "/analytics",
+  "/audit-log",
+  "/users",
+];
+
+export const ADMIN_PATHS = [...SUPERADMIN_PATHS, "/finance", "/bir-forms"];
+
 export function isSuperAdminRole(role?: string | null) {
   return role === "SUPERADMIN";
 }
@@ -34,7 +43,15 @@ export function canAccessPath(
   role: string | null | undefined,
   pathname: string,
 ) {
-  if (isAdminRole(role)) return true;
+  // ABAC-aligned path policy (role + lane):
+  // SUPERADMIN → all; ADMIN → all except SUPERADMIN_PATHS;
+  // STAFF → STAFF_PATHS only.
+  if (isSuperAdminRole(role)) return true;
+  if (isAdminRole(role)) {
+    return !SUPERADMIN_PATHS.some(
+      (path) => pathname === path || pathname.startsWith(`${path}/`),
+    );
+  }
   return STAFF_PATHS.some(
     (path) => pathname === path || pathname.startsWith(`${path}/`),
   );

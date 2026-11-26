@@ -64,6 +64,26 @@ enum EmailTokenPurpose {
   @@map("email_token_purpose")
 }
 
+enum BirFormType {
+  VAT_2550Q
+  ITR_1701Q
+  WITHHOLDING_2307
+  ALPHALIST
+  EIS_SALES_REPORT
+
+  @@map("bir_form_type")
+}
+
+enum BirFormStatus {
+  DRAFT
+  SUBMITTED
+  APPROVED
+  REJECTED
+  FILED
+
+  @@map("bir_form_status")
+}
+
 // ────────────────────────────────────────────────────────────────────
 // Models
 // ────────────────────────────────────────────────────────────────────
@@ -94,6 +114,8 @@ model User {
   emailTokens         EmailToken[]
   notificationReads   NotificationRead[]
   customDownloadables CustomDownloadable[]
+  birPrepared         BirForm[] @relation("BirPrepared")
+  birReviewed         BirForm[] @relation("BirReviewed")
 
   @@map("users")
 }
@@ -371,4 +393,60 @@ model LowStockAlert {
 
   @@index([sentAt])
   @@map("low_stock_alerts")
+}
+
+/// BIR filings prepared by Admin, checked by Superadmin (EIS-ready posture)
+/// Header mirrors BIR Form 2307 (Certificate of Creditable Tax Withheld at Source):
+/// period, payee block (TIN/name/address), payor block (TIN/name/address),
+/// line items carry ATC + amounts (see BirFormLine). Source template:
+/// public/2307 Jan 2018 ENCS v3.xlsx
+model BirForm {
+  id            Int           @id @default(autoincrement()) @map("BIR_FORM_ID")
+  formType      BirFormType   @map("FORM_TYPE")
+  periodStart   DateTime      @map("PERIOD_START")
+  periodEnd     DateTime      @map("PERIOD_END")
+  status        BirFormStatus @default(DRAFT) @map("STATUS")
+  grossSales    Decimal       @default(0) @db.Decimal(12, 2) @map("GROSS_SALES")
+  vatPayable    Decimal       @default(0) @db.Decimal(12, 2) @map("VAT_PAYABLE")
+  taxDue        Decimal       @default(0) @db.Decimal(12, 2) @map("TAX_DUE")
+  payeeName     String?       @map("PAYEE_NAME")
+  payeeTin      String?       @map("PAYEE_TIN")
+  payeeAddress  String?       @db.Text @map("PAYEE_ADDRESS")
+  payorName     String?       @map("PAYOR_NAME")
+  payorTin      String?       @map("PAYOR_TIN")
+  payorAddress  String?       @db.Text @map("PAYOR_ADDRESS")
+  payload       String?       @db.Text @map("PAYLOAD")
+  preparedById  Int?          @map("PREPARED_BY_ID")
+  reviewedById  Int?          @map("REVIEWED_BY_ID")
+  remarks       String?       @db.Text @map("REMARKS")
+  submittedAt   DateTime?     @map("SUBMITTED_AT")
+  decidedAt     DateTime?     @map("DECIDED_AT")
+  filedAt       DateTime?     @map("FILED_AT")
+  createdAt     DateTime      @default(now()) @map("CREATED_AT")
+  updatedAt     DateTime      @default(now()) @updatedAt @map("UPDATED_AT")
+
+  preparedBy User? @relation("BirPrepared", fields: [preparedById], references: [id])
+  reviewedBy User? @relation("BirReviewed", fields: [reviewedById], references: [id])
+  lines      BirFormLine[]
+
+  @@index([status])
+  @@index([periodStart, periodEnd])
+  @@index([preparedById])
+  @@map("bir_forms")
+}
+
+/// 2307 Part III line: nature of income payment + ATC + amount + rate → tax withheld
+model BirFormLine {
+  id          Int      @id @default(autoincrement()) @map("BIR_LINE_ID")
+  birFormId   Int      @map("BIR_FORM_ID")
+  description String   @map("DESCRIPTION")
+  atcCode     String?  @map("ATC_CODE")
+  amount      Decimal  @default(0) @db.Decimal(12, 2) @map("AMOUNT")
+  taxRate     Decimal  @default(0) @db.Decimal(5, 2) @map("TAX_RATE")
+  taxWithheld Decimal  @default(0) @db.Decimal(12, 2) @map("TAX_WITHHELD")
+
+  birForm BirForm @relation(fields: [birFormId], references: [id], onDelete: Cascade)
+
+  @@index([birFormId])
+  @@map("bir_form_lines")
 }
