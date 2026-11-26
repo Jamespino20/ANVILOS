@@ -8,6 +8,12 @@ emailVerified, ownership (sellerId), amount thresholds, and context.
 */
 
 import type { AppRole } from "./access";
+import {
+  RESOURCE_MODULE,
+  hasPermission,
+  modulePermission,
+  type PermissionMap,
+} from "./permissions";
 
 export type AbacAction =
   | "view"
@@ -27,6 +33,7 @@ export type AbacResource =
   | "analytics"
   | "audit-log"
   | "users"
+  | "roles"
   | "inventory"
   | "transactions"
   | "buyers"
@@ -38,6 +45,8 @@ export interface AbacSubject {
   isActive: boolean;
   totpEnabled?: boolean | null;
   emailVerified?: Date | string | null;
+  /** Assigned Role permission map (SLU-style). Null → legacy enum policy. */
+  permissions?: PermissionMap | null;
 }
 
 export interface AbacContext {
@@ -68,6 +77,58 @@ export function evaluateAbac(
 ): AbacDecision {
   if (!subject?.id) return { allow: false, reason: "Unauthenticated" };
   if (!subject.isActive) return { allow: false, reason: "Account deactivated" };
+
+  // Assigned-role path (SLU-style): the permission map decides.
+  // Legacy enum lanes below apply only when no role is assigned.
+  if (subject.permissions) {
+    const module = RESOURCE_MODULE[resource];
+    const need = modulePermission(module, action);
+    const granted = module
+      ? (subject.permissions[module] || []).includes(need)
+      : false;
+    if (!granted) {
+      return {
+        allow: false,
+        reason: `Role lacks ${need} on ${module || resource}`,
+      };
+    }
+    // Sensitive approvals need TOTP bound (account) or proven (session)
+    if (
+      (action === "approve" || action === "reject") &&
+      (resource === "bir-review" || resource === "users")
+    ) {
+      if (!subject.totpEnabled && !ctx.totpVerified) {
+        return {
+          allow: false,
+          reason: "Approval requires TOTP 2FA enabled",
+        };
+      }
+    }
+    // Amount guard survives the role path unless the role can Approve
+    if (
+      resource === "transactions" &&
+      (action === "update" || action === "delete") &&
+      (ctx.amount ?? 0) > 50000
+    ) {
+      if (!hasPermission(subject.permissions, "TRANSACTIONS", "approve")) {
+        return {
+          allow: false,
+          reason: "Transactions above ₱50,000 need Approve permission",
+        };
+      }
+    }
+    // Ownership guard for record mutation without a lane override
+    if (
+      (resource === "transactions" || resource === "pos") &&
+      (action === "update" || action === "delete") &&
+      ctx.ownerId != null &&
+      ctx.ownerId !== subject.id &&
+      subject.role !== "SUPERADMIN"
+    ) {
+      return { allow: false, reason: "Can only modify own records" };
+    }
+    return { allow: true, reason: "Role permission grant" };
+  }
 
   const role = subject.role as AppRole;
 

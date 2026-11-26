@@ -6,16 +6,23 @@ URL: https://github.com/Jamespino20
 Last Update Date: July 11, 2026
 */
 
-import { getUsers } from "@/actions";
+import { getUsers, getRoles } from "@/actions";
 import { auth } from "@/lib/auth";
 import { UsersClient } from "./client";
 
 export default async function UsersPage() {
   const session = await auth();
   let users: any[] = [];
+  let roles: any[] = [];
   try {
-    const result = await getUsers({ perPage: 9999 });
-    users = result.users as any[];
+    const [result, roleRows] = await Promise.all([
+      getUsers({ perPage: 9999 }),
+      getRoles().catch(() => [] as any[]),
+    ]);
+    users = (result as any).users as any[];
+    roles = Array.isArray(roleRows)
+      ? roleRows.map((r: any) => ({ id: r.id, name: r.name }))
+      : [];
   } catch {
     return (
       <div className="flex items-center justify-center h-[50vh]">
@@ -33,6 +40,7 @@ export default async function UsersPage() {
   return (
     <UsersClient
       users={users as any}
+      roles={roles as any}
       currentUserRole={(session?.user as any)?.role as string}
     />
   );

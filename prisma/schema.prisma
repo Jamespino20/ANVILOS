@@ -98,6 +98,7 @@ model User {
   email             String?  @map("EMAIL")
   imageUrl          String?  @db.Text @map("IMAGE_URL")
   role              UserRole @default(ADMIN) @map("ROLE")
+  roleId            Int?     @map("ROLE_ID")
   emailVerified     DateTime? @map("EMAIL_VERIFIED")
   totpSecret        String?  @map("TOTP_SECRET")
   totpEnabled       Boolean  @default(false) @map("TOTP_ENABLED")
@@ -116,8 +117,26 @@ model User {
   customDownloadables CustomDownloadable[]
   birPrepared         BirForm[] @relation("BirPrepared")
   birReviewed         BirForm[] @relation("BirReviewed")
+  accessRole          Role?     @relation(fields: [roleId], references: [id])
 
+  @@index([roleId])
   @@map("users")
+}
+
+/// Named access roles with granular per-module permissions (SLU-style ABAC).
+/// When a user has roleId, the permission map decides; otherwise the legacy
+/// enum-lane policy in src/lib/abac.ts applies.
+model Role {
+  id          Int      @id @default(autoincrement()) @map("ROLE_ID")
+  name        String   @unique @map("ROLE_NAME")
+  permissions String   @db.Text @map("PERMISSIONS")
+  isSystem    Boolean  @default(false) @map("IS_SYSTEM")
+  createdAt   DateTime @default(now()) @map("CREATED_AT")
+  updatedAt   DateTime @default(now()) @updatedAt @map("UPDATED_AT")
+
+  users User[]
+
+  @@map("roles")
 }
 
 model EmailToken {

@@ -27,6 +27,7 @@ export const SUPERADMIN_PATHS = [
   "/analytics",
   "/audit-log",
   "/users",
+  "/roles",
 ];
 
 export const ADMIN_PATHS = [...SUPERADMIN_PATHS, "/finance", "/bir-forms"];

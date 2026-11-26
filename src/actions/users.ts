@@ -48,6 +48,8 @@ export async function getUsers(opts?: {
         email: true,
         imageUrl: true,
         role: true,
+        roleId: true,
+        accessRole: { select: { id: true, name: true } },
         isActive: true,
         emailVerified: true,
         lastLogin: true,
@@ -73,9 +75,14 @@ export async function createUser(data: {
   email: string;
   password: string;
   role: "SUPERADMIN" | "ADMIN" | "STAFF";
+  roleId?: number | null;
 }) {
   return safeCall(async () => {
   await requireAbility("create", "users");
+  const session = await auth();
+  if (data.roleId != null && (session?.user as any)?.role !== "SUPERADMIN") {
+    throw new Error("Only SUPERADMIN can assign access roles");
+  }
   const bcrypt = await import("bcryptjs");
   const exists = await prisma.user.findFirst({
     where: {
@@ -94,6 +101,7 @@ export async function createUser(data: {
       email: data.email,
       passwordHash,
       role: data.role,
+      roleId: data.roleId ?? undefined,
       isActive: true,
       registryDate: new Date(),
       lastLogin: new Date(),
@@ -116,6 +124,7 @@ export async function updateUser(
     username?: string;
     email?: string;
     role?: "SUPERADMIN" | "ADMIN" | "STAFF";
+    roleId?: number | null;
     isActive?: boolean;
     password?: string;
   },
@@ -124,6 +133,11 @@ export async function updateUser(
   await requireAbility("update", "users");
   const session = await auth();
   const currentRole = (session?.user as any)?.role;
+
+  // Access-role assignment is a privilege change: SUPERADMIN only.
+  if (data.roleId !== undefined && currentRole !== "SUPERADMIN") {
+    throw new Error("Only SUPERADMIN can assign access roles");
+  }
 
   // Check if target user is ADMIN
   const targetUser = await prisma.user.findUnique({ where: { id } });
@@ -149,6 +163,7 @@ export async function updateUser(
   if (data.username !== undefined) updateData.username = data.username;
   if (data.email !== undefined) updateData.email = data.email;
   if (data.role !== undefined) updateData.role = data.role;
+  if (data.roleId !== undefined) updateData.roleId = data.roleId;
   if (data.isActive !== undefined) updateData.isActive = data.isActive;
   if (data.password) {
     const bcrypt = await import("bcryptjs");

@@ -15,6 +15,7 @@ import {
   requireAbility,
   safeCall,
 } from "./_shared";
+import { lineTotal } from "@/lib/bir";
 
 export type BirFormInput = {
   formType: "VAT_2550Q" | "ITR_1701Q" | "WITHHOLDING_2307" | "ALPHALIST" | "EIS_SALES_REPORT";
@@ -45,14 +46,6 @@ export type BirLineInput = {
   month3?: number;
   taxWithheld?: number;
 };
-
-export function lineTotal(l: {
-  month1?: number | string | null;
-  month2?: number | string | null;
-  month3?: number | string | null;
-}) {
-  return Number(l.month1 || 0) + Number(l.month2 || 0) + Number(l.month3 || 0);
-}
 
 export async function getBirForms(opts?: { status?: string }) {
   return safeCall(async () => {

@@ -32,6 +32,7 @@ import {
   FileText,
   ClipboardCheck,
   BarChart3,
+  KeyRound,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 import { useState, useEffect, useCallback } from "react";
@@ -82,7 +83,10 @@ const groups = [
   },
   {
     label: "Administration",
-    items: [{ href: "/users", label: "Users", icon: Users }],
+    items: [
+      { href: "/users", label: "Users", icon: Users },
+      { href: "/roles", label: "Roles", icon: KeyRound },
+    ],
   },
 ];
 

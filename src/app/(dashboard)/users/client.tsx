@@ -37,6 +37,8 @@ interface UserRow {
   email: string | null;
   imageUrl?: string | null;
   role: string;
+  roleId?: number | null;
+  accessRole?: { id: number; name: string } | null;
   isActive: boolean;
   emailVerified: string | null;
   lastLogin: string | null;
@@ -46,10 +48,11 @@ interface UserRow {
 
 interface Props {
   users: UserRow[];
+  roles: { id: number; name: string }[];
   currentUserRole?: string;
 }
 
-export function UsersClient({ users: initialUsers, currentUserRole }: Props) {
+export function UsersClient({ users: initialUsers, roles, currentUserRole }: Props) {
   const router = useRouter();
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [search, setSearch] = useState("");
@@ -66,6 +69,7 @@ export function UsersClient({ users: initialUsers, currentUserRole }: Props) {
     email: "",
     password: "",
     role: "STAFF" as "SUPERADMIN" | "ADMIN" | "STAFF",
+    roleId: null as number | null,
   });
 
   const isAdmin =
@@ -87,6 +91,7 @@ export function UsersClient({ users: initialUsers, currentUserRole }: Props) {
       email: "",
       password: "",
       role: "STAFF",
+      roleId: null,
     });
   }
 
@@ -97,6 +102,7 @@ export function UsersClient({ users: initialUsers, currentUserRole }: Props) {
       email: u.email || "",
       password: "",
       role: u.role as "SUPERADMIN" | "ADMIN" | "STAFF",
+      roleId: u.roleId ?? null,
     });
     setShowEdit(u.id);
   }
@@ -164,7 +170,12 @@ export function UsersClient({ users: initialUsers, currentUserRole }: Props) {
     if (!form.sellerName || !form.username || !form.password) return;
     setSaving(true);
     try {
-      await callAction(createUser(form));
+      await callAction(
+        createUser({
+          ...form,
+          roleId: form.roleId,
+        }),
+      );
       setShowAdd(false);
       resetForm();
       router.refresh();
@@ -186,6 +197,7 @@ export function UsersClient({ users: initialUsers, currentUserRole }: Props) {
         username: form.username,
         email: form.email,
         role: form.role,
+        roleId: form.roleId,
       };
       if (form.password) payload.password = form.password;
       await callAction(updateUser(showEdit, payload));
@@ -425,6 +437,11 @@ export function UsersClient({ users: initialUsers, currentUserRole }: Props) {
                     >
                       {u.role}
                     </span>
+                    {u.accessRole && (
+                      <p className="text-[10px] text-[#94a3b8] mt-1">
+                        {u.accessRole.name}
+                      </p>
+                    )}
                   </td>
                   <td className="p-4 text-center">
                     <span
@@ -618,6 +635,29 @@ export function UsersClient({ users: initialUsers, currentUserRole }: Props) {
                     )}
                   </select>
                 </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                    Access Role
+                  </label>
+                  <select
+                    value={form.roleId ?? ""}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        roleId: e.target.value ? Number(e.target.value) : null,
+                      })
+                    }
+                    className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm bg-white focus:outline-none focus:border-[#fd761a]"
+                    title="Named permission set — overrides the fixed lane when assigned"
+                  >
+                    <option value="">Enum fallback (fixed lane)</option>
+                    {roles.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
               <div className="flex justify-end gap-3 pt-2">
                 <button
@@ -737,6 +777,33 @@ export function UsersClient({ users: initialUsers, currentUserRole }: Props) {
                     {currentUserRole === "SUPERADMIN" && (
                       <option value="SUPERADMIN">Superadmin</option>
                     )}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                    Access Role
+                  </label>
+                  <select
+                    value={form.roleId ?? ""}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        roleId: e.target.value ? Number(e.target.value) : null,
+                      })
+                    }
+                    disabled={
+                      showEdit !== null &&
+                      !canEditUser(initialUsers.find((u) => u.id === showEdit)!)
+                    }
+                    className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm bg-white focus:outline-none focus:border-[#fd761a] disabled:bg-[#f8fafc] disabled:text-[#94a3b8]"
+                    title="Named permission set — overrides the fixed lane when assigned"
+                  >
+                    <option value="">Enum fallback (fixed lane)</option>
+                    {roles.map((r) => (
+                      <option key={r.id} value={r.id}>
+                        {r.name}
+                      </option>
+                    ))}
                   </select>
                 </div>
                 <div>

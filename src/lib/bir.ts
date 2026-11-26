@@ -50,3 +50,12 @@ export function findGaps(numbers: number[]): number[] {
   }
   return gaps;
 }
+
+/** 2307 Part III quarter total = 1st + 2nd + 3rd month. */
+export function lineTotal(l: {
+  month1?: number | string | null;
+  month2?: number | string | null;
+  month3?: number | string | null;
+}) {
+  return Number(l.month1 || 0) + Number(l.month2 || 0) + Number(l.month3 || 0);
+}

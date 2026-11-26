@@ -15,6 +15,7 @@ import {
   type AbacContext,
 } from "@/lib/abac";
 import { prisma } from "@/lib/prisma";
+import { parsePermissions } from "@/lib/permissions";
 
 export async function requireAdmin() {
   const session = await auth();
@@ -64,6 +65,7 @@ export async function requireAbility(
       isActive: true,
       totpEnabled: true,
       emailVerified: true,
+      accessRole: { select: { permissions: true } },
     },
   });
   if (!u) throw new Error("Unauthorized");
@@ -74,6 +76,9 @@ export async function requireAbility(
       isActive: u.isActive,
       totpEnabled: u.totpEnabled,
       emailVerified: u.emailVerified,
+      permissions: u.accessRole
+        ? parsePermissions(u.accessRole.permissions)
+        : null,
     },
     action,
     resource,
