@@ -11,6 +11,7 @@ import {
   getBirForms,
   getBuyers,
   createBirForm,
+  updateBirForm,
   submitBirForm,
   deleteBirForm,
 } from "@/actions";
@@ -19,7 +20,9 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { ExportDialog } from "@/components/export-dialog";
-import { Plus, X, Loader2, Send, Trash2, Search } from "lucide-react";
+import { BirFormDetail } from "@/components/bir-form-detail";
+import { downloadBirFormPdf } from "@/lib/bir-pdf";
+import { Plus, X, Loader2, Send, Trash2, Search, Eye, Pencil, Download } from "lucide-react";
 import { toast } from "sonner";
 
 const FORM_TYPES = [
@@ -74,6 +77,8 @@ export default function BirFormsPage() {
   const [showAdd, setShowAdd] = useState(false);
   const [saving, setSaving] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<number | null>(null);
+  const [viewingRow, setViewingRow] = useState<BirRow | null>(null);
+  const [editingId, setEditingId] = useState<number | null>(null);
   const [form, setForm] = useState({
     formType: "VAT_2550Q",
     periodStart: "",
@@ -118,6 +123,56 @@ export default function BirFormsPage() {
       (r.payeeName || "").toLowerCase().includes(search.toLowerCase()),
   );
 
+  function resetForm() {
+    setForm({
+      formType: "VAT_2550Q",
+      periodStart: "",
+      periodEnd: "",
+      grossSales: "",
+      vatPayable: "",
+      taxDue: "",
+      payeeName: "",
+      payeeTin: "",
+      payeeAddress: "",
+      payorName: "CWL Hardware",
+      payorTin: "",
+      payorAddress: "",
+    });
+    setLines([{ description: "", atcCode: "", amount: "", taxRate: "" }]);
+    setEditingId(null);
+  }
+
+  function openEdit(r: BirRow) {
+    const iso = (d: string) => new Date(d).toISOString().slice(0, 10);
+    const rl = ((r as any).lines as any[] | undefined) || [];
+    setForm({
+      formType: r.formType,
+      periodStart: iso(r.periodStart),
+      periodEnd: iso(r.periodEnd),
+      grossSales: String(r.grossSales ?? ""),
+      vatPayable: String((r as any).vatPayable ?? ""),
+      taxDue: String(r.taxDue ?? ""),
+      payeeName: (r as any).payeeName || "",
+      payeeTin: (r as any).payeeTin || "",
+      payeeAddress: (r as any).payeeAddress || "",
+      payorName: (r as any).payorName || "CWL Hardware",
+      payorTin: (r as any).payorTin || "",
+      payorAddress: (r as any).payorAddress || "",
+    });
+    setLines(
+      rl.length > 0
+        ? rl.map((l) => ({
+            description: l.description,
+            atcCode: l.atcCode || "",
+            amount: String(l.amount),
+            taxRate: String(l.taxRate ?? ""),
+          }))
+        : [{ description: "", atcCode: "", amount: "", taxRate: "" }],
+    );
+    setEditingId(r.id);
+    setShowAdd(true);
+  }
+
   async function handleCreate() {
     if (!form.periodStart || !form.periodEnd) {
       toast.error("Period start and end are required");
@@ -125,51 +180,38 @@ export default function BirFormsPage() {
     }
     setSaving(true);
     try {
+      const payload = {
+        formType: form.formType as any,
+        periodStart: form.periodStart,
+        periodEnd: form.periodEnd,
+        grossSales: Number(form.grossSales || 0),
+        vatPayable: Number(form.vatPayable || 0),
+        taxDue: Number(form.taxDue || 0),
+        payeeName: form.payeeName || undefined,
+        payeeTin: form.payeeTin || undefined,
+        payeeAddress: form.payeeAddress || undefined,
+        payorName: form.payorName || undefined,
+        payorTin: form.payorTin || undefined,
+        payorAddress: form.payorAddress || undefined,
+        lines: lines
+          .filter((l) => l.description.trim() && Number(l.amount) > 0)
+          .map((l) => ({
+            description: l.description.trim(),
+            atcCode: l.atcCode.trim() || undefined,
+            amount: Number(l.amount),
+            taxRate: Number(l.taxRate || 0),
+          })),
+      };
       const res = (await callAction(
-        createBirForm({
-          formType: form.formType as any,
-          periodStart: form.periodStart,
-          periodEnd: form.periodEnd,
-          grossSales: Number(form.grossSales || 0),
-          vatPayable: Number(form.vatPayable || 0),
-          taxDue: Number(form.taxDue || 0),
-          payeeName: form.payeeName || undefined,
-          payeeTin: form.payeeTin || undefined,
-          payeeAddress: form.payeeAddress || undefined,
-          payorName: form.payorName || undefined,
-          payorTin: form.payorTin || undefined,
-          payorAddress: form.payorAddress || undefined,
-          lines: lines
-            .filter((l) => l.description.trim() && Number(l.amount) > 0)
-            .map((l) => ({
-              description: l.description.trim(),
-              atcCode: l.atcCode.trim() || undefined,
-              amount: Number(l.amount),
-              taxRate: Number(l.taxRate || 0),
-            })),
-        }),
+        editingId ? updateBirForm(editingId, payload) : createBirForm(payload),
       )) as any;
       if (res?.error) throw new Error(res.error);
-      toast.success("BIR form drafted");
+      toast.success(editingId ? "BIR form updated" : "BIR form drafted");
       setShowAdd(false);
-      setForm({
-        formType: "VAT_2550Q",
-        periodStart: "",
-        periodEnd: "",
-        grossSales: "",
-        vatPayable: "",
-        taxDue: "",
-        payeeName: "",
-        payeeTin: "",
-        payeeAddress: "",
-        payorName: "CWL Hardware",
-        payorTin: "",
-        payorAddress: "",
-      });
-      setLines([{ description: "", atcCode: "", amount: "", taxRate: "" }]);
+      resetForm();
       fetchRows();
     } catch (e: any) {
-      toast.error(e.message || "Failed to create BIR form");
+      toast.error(e.message || "Failed to save BIR form");
     } finally {
       setSaving(false);
     }
@@ -369,6 +411,36 @@ export default function BirFormsPage() {
                   </td>
                   <td className="p-4">
                     <div className="flex items-center gap-1">
+                      <button
+                        onClick={() => setViewingRow(r)}
+                        className="p-1.5 rounded-md text-[#94a3b8] hover:text-sky-600 hover:bg-sky-50 transition-all"
+                        title="View full filing"
+                      >
+                        <Eye className="h-4 w-4" />
+                      </button>
+                      <button
+                        onClick={() =>
+                          downloadBirFormPdf({
+                            ...r,
+                            periodStart: r.periodStart,
+                            periodEnd: r.periodEnd,
+                            vatPayable: (r as any).vatPayable ?? 0,
+                          } as any)
+                        }
+                        className="p-1.5 rounded-md text-[#94a3b8] hover:text-[#fd761a] hover:bg-amber-50 transition-all"
+                        title="Download 2307 PDF"
+                      >
+                        <Download className="h-4 w-4" />
+                      </button>
+                      {(r.status === "DRAFT" || r.status === "REJECTED") && (
+                        <button
+                          onClick={() => openEdit(r)}
+                          className="p-1.5 rounded-md text-[#94a3b8] hover:text-[#fd761a] hover:bg-amber-50 transition-all"
+                          title="Edit filing"
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </button>
+                      )}
                       {(r.status === "DRAFT" || r.status === "REJECTED") && (
                         <button
                           onClick={() => handleSubmit(r.id)}
@@ -406,32 +478,42 @@ export default function BirFormsPage() {
       {showAdd && (
         <div
           className="fixed inset-0 z-50 bg-black/30 backdrop-blur-sm flex items-center justify-center"
-          onClick={() => setShowAdd(false)}
+          onClick={() => {
+            setShowAdd(false);
+            resetForm();
+          }}
         >
           <div
             className="bg-white rounded-xl shadow-2xl border border-[#e2e8f0] w-full max-w-3xl mx-4 max-h-[90vh] flex flex-col"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between px-6 py-5 border-b border-[#e2e8f0] shrink-0">
-              <h2 className="text-lg font-bold text-[#0e212c]">New BIR Filing</h2>
+              <h2 className="text-lg font-bold text-[#0e212c]">
+                {editingId ? `Edit BIR Filing #${editingId}` : "New BIR Filing"}
+              </h2>
               <div className="flex items-center gap-2">
+                {!editingId && (
+                  <button
+                    type="button"
+                    onClick={fillSample2307}
+                    className="px-3 py-1.5 text-xs font-semibold text-[#fd761a] border border-[#fd761a]/40 rounded-lg hover:bg-[#fd761a]/10 transition-all"
+                    title="Fill a dummy 2307 for layout testing / HCI screenshots"
+                  >
+                    Fill sample 2307
+                  </button>
+                )}
                 <button
-                  type="button"
-                  onClick={fillSample2307}
-                  className="px-3 py-1.5 text-xs font-semibold text-[#fd761a] border border-[#fd761a]/40 rounded-lg hover:bg-[#fd761a]/10 transition-all"
-                  title="Fill a dummy 2307 for layout testing / HCI screenshots"
-                >
-                  Fill sample 2307
-                </button>
-                <button
-                  onClick={() => setShowAdd(false)}
+                  onClick={() => {
+                    setShowAdd(false);
+                    resetForm();
+                  }}
                   className="p-1.5 rounded-lg hover:bg-[#f1f5f9] text-[#64748b]"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
             </div>
-            <div className="p-6 space-y-4 overflow-y-auto">
+            <div className="p-6 space-y-4 overflow-y-auto flex-1">
               <div>
                 <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
                   Form Type
@@ -674,9 +756,13 @@ export default function BirFormsPage() {
                   ))}
                 </div>
               </div>
-              <div className="flex gap-3 pt-2">
+            </div>
+            <div className="flex gap-3 px-6 py-4 border-t border-[#e2e8f0] shrink-0 bg-white rounded-b-xl">
                 <button
-                  onClick={() => setShowAdd(false)}
+                  onClick={() => {
+                    setShowAdd(false);
+                    resetForm();
+                  }}
                   className="flex-1 py-2.5 border border-[#e2e8f0] text-sm font-medium text-[#64748b] rounded-lg hover:bg-[#f8fafc]"
                 >
                   Cancel
@@ -687,10 +773,9 @@ export default function BirFormsPage() {
                   className="flex-1 py-2.5 bg-gradient-to-r from-[#fd761a] to-[#e56600] text-white text-sm font-semibold rounded-lg shadow-lg disabled:opacity-50 flex items-center justify-center gap-2"
                 >
                   {saving && <Loader2 className="h-4 w-4 animate-spin" />}
-                  Save Draft
+                  {editingId ? "Save Changes" : "Save Draft"}
                 </button>
               </div>
-            </div>
           </div>
         </div>
       )}
@@ -704,6 +789,13 @@ export default function BirFormsPage() {
         confirmLabel="Delete"
         variant="danger"
       />
+
+      {viewingRow && (
+        <BirFormDetail
+          form={viewingRow as any}
+          onClose={() => setViewingRow(null)}
+        />
+      )}
     </div>
   );
 }

@@ -172,6 +172,74 @@ export async function reviewBirForm(
   });
 }
 
+export async function getBirForm(id: number) {
+  return safeCall(async () => {
+    await auth();
+    return prisma.birForm.findUniqueOrThrow({
+      where: { id },
+      include: {
+        preparedBy: { select: { sellerName: true } },
+        reviewedBy: { select: { sellerName: true } },
+        lines: { orderBy: { id: "asc" } },
+      },
+    });
+  });
+}
+
+export async function updateBirForm(
+  id: number,
+  data: Partial<BirFormInput>,
+) {
+  return safeCall(async () => {
+    await requireAbility("update", "bir-form");
+    const existing = await prisma.birForm.findUniqueOrThrow({ where: { id } });
+    if (existing.status !== "DRAFT" && existing.status !== "REJECTED") {
+      throw new Error("Only DRAFT or REJECTED filings can be edited");
+    }
+    const { lines, ...header } = data;
+    const updated = await prisma.birForm.update({
+      where: { id },
+      data: {
+        ...(header.formType ? { formType: header.formType as any } : {}),
+        ...(header.periodStart ? { periodStart: new Date(header.periodStart) } : {}),
+        ...(header.periodEnd ? { periodEnd: new Date(header.periodEnd) } : {}),
+        ...(header.grossSales !== undefined ? { grossSales: header.grossSales } : {}),
+        ...(header.vatPayable !== undefined ? { vatPayable: header.vatPayable } : {}),
+        ...(header.taxDue !== undefined ? { taxDue: header.taxDue } : {}),
+        ...(header.payeeName !== undefined ? { payeeName: header.payeeName || null } : {}),
+        ...(header.payeeTin !== undefined ? { payeeTin: header.payeeTin || null } : {}),
+        ...(header.payeeAddress !== undefined ? { payeeAddress: header.payeeAddress || null } : {}),
+        ...(header.payorName !== undefined ? { payorName: header.payorName || null } : {}),
+        ...(header.payorTin !== undefined ? { payorTin: header.payorTin || null } : {}),
+        ...(header.payorAddress !== undefined ? { payorAddress: header.payorAddress || null } : {}),
+        ...(header.payload !== undefined ? { payload: header.payload || null } : {}),
+      },
+      include: { lines: true },
+    });
+    if (lines) {
+      await prisma.birFormLine.deleteMany({ where: { birFormId: id } });
+      if (lines.length > 0) {
+        await prisma.birFormLine.createMany({
+          data: lines
+            .filter((l) => l.description.trim() && Number(l.amount) > 0)
+            .map((l) => ({
+              birFormId: id,
+              description: l.description.trim(),
+              atcCode: l.atcCode || null,
+              amount: l.amount,
+              taxRate: l.taxRate ?? 0,
+              taxWithheld: l.taxWithheld ?? (l.amount * (l.taxRate ?? 0)) / 100,
+            })),
+        });
+      }
+    }
+    await logAudit("System", "Edit BIR Form", `#${id} edited`);
+    revalidatePath("/bir-forms");
+    revalidatePath("/bir-review");
+    return updated;
+  });
+}
+
 export async function deleteBirForm(id: number) {
   return safeCall(async () => {
     await requireAbility("delete", "bir-form");
