@@ -1,7 +1,8 @@
 "use client";
 
-import { X, Download } from "lucide-react";
+import { X, Download, FileText } from "lucide-react";
 import { downloadBirFormPdf, type BirPdfForm } from "@/lib/bir-pdf";
+import { downloadOfficial2307 } from "@/lib/bir-official";
 import { formatTin } from "@/lib/bir";
 
 const money = (v: number | string | null | undefined) =>
@@ -45,10 +46,18 @@ export function BirFormDetail({
           </div>
           <div className="flex items-center gap-2">
             <button
+              onClick={() => downloadOfficial2307(form)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold bg-[#0e212c] text-white rounded-lg hover:brightness-125 transition-all"
+              title="Fill the actual official 2307 PDF with this filing's data"
+            >
+              <FileText className="h-3.5 w-3.5" /> Official 2307
+            </button>
+            <button
               onClick={() => downloadBirFormPdf(form)}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-[#e2e8f0] rounded-lg text-[#64748b] hover:bg-[#f8fafc] transition-all"
+              title="Download the HELM facsimile rendition"
             >
-              <Download className="h-3.5 w-3.5" /> 2307 PDF
+              <Download className="h-3.5 w-3.5" /> Facsimile
             </button>
             <button
               onClick={onClose}

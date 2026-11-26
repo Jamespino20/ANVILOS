@@ -22,9 +22,10 @@ import { ConfirmModal } from "@/components/ui/confirm-modal";
 import { ExportDialog } from "@/components/export-dialog";
 import { BirFormDetail } from "@/components/bir-form-detail";
 import { downloadBirFormPdf } from "@/lib/bir-pdf";
+import { downloadOfficial2307 } from "@/lib/bir-official";
 import { ATC_OPTIONS } from "@/lib/atc-codes";
 import { ComboBox } from "@/components/ui/combo-box";
-import { Plus, X, Loader2, Send, Trash2, Search, Eye, Pencil, Download } from "lucide-react";
+import { Plus, X, Loader2, Send, Trash2, Search, Eye, Pencil, Download, FileText } from "lucide-react";
 import { toast } from "sonner";
 
 const FORM_TYPES = [
@@ -474,6 +475,18 @@ export default function BirFormsPage() {
                         <Eye className="h-4 w-4" />
                       </button>
                       <button
+                        onClick={() => downloadOfficial2307({
+                          ...r,
+                          periodStart: r.periodStart,
+                          periodEnd: r.periodEnd,
+                          vatPayable: (r as any).vatPayable ?? 0,
+                        } as any)}
+                        className="p-1.5 rounded-md text-[#94a3b8] hover:text-[#0e212c] hover:bg-[#f1f5f9] transition-all"
+                        title="Fill the official 2307 PDF"
+                      >
+                        <FileText className="h-4 w-4" />
+                      </button>
+                      <button
                         onClick={() =>
                           downloadBirFormPdf({
                             ...r,
@@ -483,7 +496,7 @@ export default function BirFormsPage() {
                           } as any)
                         }
                         className="p-1.5 rounded-md text-[#94a3b8] hover:text-[#fd761a] hover:bg-amber-50 transition-all"
-                        title="Download 2307 PDF"
+                        title="Download facsimile PDF"
                       >
                         <Download className="h-4 w-4" />
                       </button>

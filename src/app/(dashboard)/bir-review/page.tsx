@@ -14,7 +14,8 @@ import { PageHeader } from "@/components/ui/page-header";
 import { TableSkeleton } from "@/components/ui/skeleton";
 import { BirFormDetail } from "@/components/bir-form-detail";
 import { downloadBirFormPdf } from "@/lib/bir-pdf";
-import { CheckCircle, XCircle, Archive, Search, X, Eye, Download, Loader2 } from "lucide-react";
+import { downloadOfficial2307 } from "@/lib/bir-official";
+import { CheckCircle, XCircle, Archive, Search, X, Eye, Download, FileText, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 type BirRow = {
@@ -200,9 +201,16 @@ export default function BirReviewPage() {
                         <Eye className="h-4 w-4" />
                       </button>
                       <button
+                        onClick={() => downloadOfficial2307(r as any)}
+                        className="p-1.5 rounded-md text-[#94a3b8] hover:text-[#0e212c] hover:bg-[#f1f5f9] transition-all"
+                        title="Fill the official 2307 PDF"
+                      >
+                        <FileText className="h-4 w-4" />
+                      </button>
+                      <button
                         onClick={() => downloadBirFormPdf(r as any)}
                         className="p-1.5 rounded-md text-[#94a3b8] hover:text-[#fd761a] hover:bg-amber-50 transition-all"
-                        title="Download 2307 PDF"
+                        title="Download facsimile PDF"
                       >
                         <Download className="h-4 w-4" />
                       </button>
