@@ -23,6 +23,7 @@ import { ExportDialog } from "@/components/export-dialog";
 import { BirFormDetail } from "@/components/bir-form-detail";
 import { downloadBirFormPdf } from "@/lib/bir-pdf";
 import { ATC_OPTIONS } from "@/lib/atc-codes";
+import { ComboBox } from "@/components/ui/combo-box";
 import { Plus, X, Loader2, Send, Trash2, Search, Eye, Pencil, Download } from "lucide-react";
 import { toast } from "sonner";
 
@@ -567,15 +568,15 @@ export default function BirFormsPage() {
                 </button>
               </div>
             </div>
-            <div className="p-6 space-y-4 overflow-y-auto flex-1">
+            <div className="p-5 space-y-3 overflow-y-auto flex-1">
               <div>
-                <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                   Form Type
                 </label>
                 <select
                   value={form.formType}
                   onChange={(e) => setForm({ ...form, formType: e.target.value })}
-                  className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                  className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                 >
                   {FORM_TYPES.map((t) => (
                     <option key={t} value={t}>
@@ -586,25 +587,25 @@ export default function BirFormsPage() {
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                     Period Start
                   </label>
                   <input
                     type="date"
                     value={form.periodStart}
                     onChange={(e) => setForm({ ...form, periodStart: e.target.value })}
-                    className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                     Period End
                   </label>
                   <input
                     type="date"
                     value={form.periodEnd}
                     onChange={(e) => setForm({ ...form, periodEnd: e.target.value })}
-                    className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                   />
                 </div>
               </div>
@@ -616,7 +617,7 @@ export default function BirFormsPage() {
                 ] as const
               ).map(([k, label]) => (
                 <div key={k}>
-                  <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                  <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                     {label}
                   </label>
                   <input
@@ -625,7 +626,7 @@ export default function BirFormsPage() {
                     step="0.01"
                     value={(form as any)[k]}
                     onChange={(e) => setForm({ ...form, [k]: e.target.value })}
-                    className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                    className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                   />
                 </div>
               ))}
@@ -633,73 +634,71 @@ export default function BirFormsPage() {
               {/* 2307 header blocks — mirrors public/2307 Jan 2018 ENCS v3.xlsx */}
               <div className="pt-2 border-t border-[#e2e8f0] grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <p className="text-xs font-bold text-[#0e212c] uppercase tracking-wider mb-3">
+                  <p className="text-xs font-bold text-[#0e212c] uppercase tracking-wider mb-2">
                     Payee (Part I)
                   </p>
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <div>
-                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                         Payee Name
                       </label>
-                      <input
+                      <ComboBox
                         value={form.payeeName}
-                        onChange={(e) => handlePayeePick(e.target.value)}
+                        onChange={(v) => setForm({ ...form, payeeName: v })}
+                        onSelect={handlePayeePick}
+                        options={buyers.map((b) => ({
+                          value: b.buyerName,
+                          hint: b.tin || b.buyerAddress || b.buyerContact || "",
+                        }))}
                         placeholder="e.g. Juan Dela Cruz"
-                        list="helm-buyer-list"
-                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
                       />
-                      <datalist id="helm-buyer-list">
-                        {buyers.map((b) => (
-                          <option key={b.buyerName} value={b.buyerName} />
-                        ))}
-                      </datalist>
                       <p className="text-[11px] text-[#94a3b8] mt-1">
                         Pick a buyer to auto-fill TIN + address.
                       </p>
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                         Payee TIN
                       </label>
                       <input
                         value={form.payeeTin}
                         onChange={(e) => setForm({ ...form, payeeTin: e.target.value })}
                         placeholder="e.g. 123-456-789-000"
-                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                        className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                         Payee Registered Address
                       </label>
                       <input
                         value={form.payeeAddress}
                         onChange={(e) => setForm({ ...form, payeeAddress: e.target.value })}
                         placeholder="e.g. 123 Mabini St, Manila"
-                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                        className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                       />
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <div>
-                        <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                        <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                           4A ZIP Code
                         </label>
                         <input
                           value={form.payeeZip}
                           onChange={(e) => setForm({ ...form, payeeZip: e.target.value })}
                           placeholder="e.g. 1000"
-                          className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                          className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                        <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                           5 Foreign Addr.
                         </label>
                         <input
                           value={form.payeeForeignAddress}
                           onChange={(e) => setForm({ ...form, payeeForeignAddress: e.target.value })}
                           placeholder="if applicable"
-                          className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                          className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                         />
                       </div>
                     </div>
@@ -707,52 +706,52 @@ export default function BirFormsPage() {
                 </div>
 
                 <div>
-                  <p className="text-xs font-bold text-[#0e212c] uppercase tracking-wider mb-3">
+                  <p className="text-xs font-bold text-[#0e212c] uppercase tracking-wider mb-2">
                     Payor (Part II — CWL)
                   </p>
-                  <div className="space-y-4">
+                  <div className="space-y-3">
                     <div>
-                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                         Payor Name
                       </label>
                       <input
                         value={form.payorName}
                         onChange={(e) => setForm({ ...form, payorName: e.target.value })}
                         placeholder="e.g. CWL Hardware"
-                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                        className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                         Payor TIN
                       </label>
                       <input
                         value={form.payorTin}
                         onChange={(e) => setForm({ ...form, payorTin: e.target.value })}
                         placeholder="e.g. 987-654-321-000"
-                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                        className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                         Payor Registered Address
                       </label>
                       <input
                         value={form.payorAddress}
                         onChange={(e) => setForm({ ...form, payorAddress: e.target.value })}
                         placeholder="e.g. Pulilan, Bulacan"
-                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                        className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1.5">
+                      <label className="block text-xs font-semibold text-[#64748b] uppercase tracking-wider mb-1">
                         8A ZIP Code
                       </label>
                       <input
                         value={form.payorZip}
                         onChange={(e) => setForm({ ...form, payorZip: e.target.value })}
                         placeholder="e.g. 3017"
-                        className="w-full px-3.5 py-2.5 border border-[#e2e8f0] rounded-lg text-sm"
+                        className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                       />
                     </div>
                   </div>
@@ -761,7 +760,7 @@ export default function BirFormsPage() {
 
               {/* Part III — monthly ATC lines, mirrors the official 2307 table */}
               <div className="pt-2 border-t border-[#e2e8f0]">
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-2">
                   <p className="text-xs font-bold text-[#0e212c] uppercase tracking-wider">
                     Income Lines (Part III — per month of quarter)
                   </p>
@@ -799,14 +798,17 @@ export default function BirFormsPage() {
                         className="w-full px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm"
                       />
                       <div className="grid grid-cols-2 gap-2">
-                        <input
+                        <ComboBox
                           value={l.atcCode}
-                          onChange={(e) =>
-                            setLines(lines.map((x, j) => (j === i ? { ...x, atcCode: e.target.value } : x)))
+                          onChange={(v) =>
+                            setLines(lines.map((x, j) => (j === i ? { ...x, atcCode: v } : x)))
                           }
+                          options={ATC_OPTIONS.map((a) => ({
+                            value: a.code,
+                            hint: a.label,
+                          }))}
                           placeholder="e.g. WI010"
-                          list="helm-atc-list"
-                          className="px-3 py-2 border border-[#e2e8f0] rounded-lg text-sm font-mono uppercase"
+                          uppercase
                         />
                         <select
                           value={l.section}
@@ -853,13 +855,6 @@ export default function BirFormsPage() {
                       )}
                     </div>
                   ))}
-                  <datalist id="helm-atc-list">
-                    {ATC_OPTIONS.map((a) => (
-                      <option key={a.code} value={a.code}>
-                        {a.label}
-                      </option>
-                    ))}
-                  </datalist>
                 </div>
               </div>
             </div>
