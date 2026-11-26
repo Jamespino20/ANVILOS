@@ -16,8 +16,11 @@ const adapter = new PrismaPg({
 });
 const prisma = new PrismaClient({ adapter });
 
-const USERNAME = "superadmin";
-const PASSWORD = "Admin!2026";
+const USERNAME = process.env.SUPERADMIN_USERNAME || "superadmin";
+const PASSWORD: string = process.env.SUPERADMIN_PASSWORD as string;
+if (!PASSWORD) {
+  throw new Error("Set SUPERADMIN_PASSWORD env var (never commit it).");
+}
 
 async function main() {
   const passwordHash = await bcrypt.hash(PASSWORD, 10);
